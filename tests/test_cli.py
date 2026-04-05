@@ -21,12 +21,12 @@ class CliTests(unittest.TestCase):
                 "--llm-provider",
                 "ollama",
                 "--llm-timeout",
-                "90",
+                "250",
             ]
         )
 
         self.assertEqual(args.llm_provider, "ollama")
-        self.assertEqual(args.llm_timeout, 90)
+        self.assertEqual(args.llm_timeout, 250)
 
     def test_cli_parser_accepts_serve_mode(self) -> None:
         parser = build_parser()

@@ -91,7 +91,7 @@ python -m unittest discover -s tests -v
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --max-core 10 --format text
 python main.py search --query "купить машину украина" --top 5 --format text
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider local --brief-audience "SEO manager" --max-core 8 --format text
-python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider ollama --llm-model deepseek-v3.2:cloud --llm-timeout 90 --brief-audience "SEO manager" --max-core 8 --format json
+python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider ollama --llm-model deepseek-v3.2:cloud --llm-timeout 250 --brief-audience "SEO manager" --max-core 8 --format json
 python main.py serve --host 127.0.0.1 --port 8000 --artifacts-dir .seo-agent
 ```
 
@@ -233,7 +233,7 @@ python main.py analyze \
   --llm-provider ollama \
   --llm-model deepseek-v3.2:cloud \
   --llm-host http://127.0.0.1:11434 \
-  --llm-timeout 90 \
+  --llm-timeout 250 \
   --brief-audience "SEO manager" \
   --max-core 8 \
   --format text
@@ -249,7 +249,7 @@ python main.py analyze \
   --llm-provider ollama \
   --llm-model deepseek-v3.2:cloud \
   --llm-host http://127.0.0.1:11434 \
-  --llm-timeout 90 \
+  --llm-timeout 250 \
   --brief-audience "SEO manager" \
   --max-core 8 \
   --format json
@@ -259,6 +259,7 @@ python main.py analyze \
 
 - если Ollama недоступен, приложение автоматически откатится на `local` enrichment и добавит warning;
 - по умолчанию модель для Ollama: `deepseek-v3.2:cloud`;
+- по умолчанию latency/timeout budget для Ollama: `250` секунд;
 - для cloud/remote Ollama-compatible моделей можно отдельно увеличить `--llm-timeout` без изменения основного HTTP timeout для страниц;
 - для `deepseek-v3.2:cloud` запросы отправляются с `think=false`, task-aware prompt versions (`phase3-v3/*`) и automatic retry при invalid/truncated JSON;
 - также поддерживаются переменные окружения `OLLAMA_HOST` и `OLLAMA_MODEL`.

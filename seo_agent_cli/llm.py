@@ -28,7 +28,7 @@ class LlmError(RuntimeError):
 
 PROMPT_BASE_VERSION = "phase3-v3"
 DEFAULT_OLLAMA_MODEL = "deepseek-v3.2:cloud"
-DEFAULT_OLLAMA_TIMEOUT = 45
+DEFAULT_OLLAMA_TIMEOUT = 250
 MAX_OLLAMA_RETRIES = 2
 
 
@@ -307,7 +307,7 @@ class NoopLlmProvider(LlmProvider):
 class OllamaLlmProvider(LlmProvider):
     name = "ollama"
 
-    def __init__(self, *, host: str | None = None, model: str | None = None, timeout: int = 30) -> None:
+    def __init__(self, *, host: str | None = None, model: str | None = None, timeout: int = DEFAULT_OLLAMA_TIMEOUT) -> None:
         self.host = (host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
         self.model = model or os.getenv("OLLAMA_MODEL") or DEFAULT_OLLAMA_MODEL
         self.timeout = timeout

@@ -56,7 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     analyze_parser.add_argument("--llm-model", help="Model name for external LLM providers such as Ollama. Defaults to deepseek-v3.2:cloud.")
     analyze_parser.add_argument("--llm-host", help="Base URL for an Ollama-compatible endpoint, e.g. http://127.0.0.1:11434.")
-    analyze_parser.add_argument("--llm-timeout", type=int, help="Optional timeout in seconds for external LLM calls. Defaults to 45s for Ollama.")
+    analyze_parser.add_argument("--llm-timeout", type=int, help="Optional timeout in seconds for external LLM calls. Defaults to 250s for Ollama.")
     analyze_parser.add_argument("--brief-audience", default="marketing team", help="Audience description for the generated content brief.")
     analyze_parser.add_argument("--max-competitors", type=int, default=5, help="Maximum number of competitors to analyze (1-10).")
     analyze_parser.add_argument("--max-core", type=int, default=20, help="Maximum number of SEO-core opportunities to return.")
