@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+
+@dataclass(slots=True)
+class NicheHypothesis:
+    name: str
+    confidence: float
+    evidence: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class PageSeoData:
+    source: str
+    resolved_url: str
+    title: str
+    meta_description: str
+    meta_keywords: list[str]
+    headings: list[str]
+    links: list[str]
+    language: str | None
+    robots_txt_found: bool | None
+    sitemap_found: bool | None
+    keyword_scores: dict[str, float]
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def top_keywords(self) -> list[tuple[str, float]]:
+        return sorted(self.keyword_scores.items(), key=lambda item: item[1], reverse=True)
+
+
+@dataclass(slots=True)
+class CompetitorAnalysis:
+    source: str
+    page: PageSeoData
+    overlap_terms: list[str]
+    gap_terms: list[str]
+    insights: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class KeywordOpportunity:
+    term: str
+    cluster: str
+    intent: str
+    priority: str
+    source: str
+    competitor_count: int
+    target_score: float
+    competitor_score: float
+    supporting_terms: list[str]
+    rationale: str
+
+
+@dataclass(slots=True)
+class AnalysisResult:
+    target_url: str
+    generated_at: str
+    niche_hypotheses: list[NicheHypothesis]
+    target: PageSeoData
+    competitors: list[CompetitorAnalysis]
+    seo_core: list[KeywordOpportunity]
+    insights: list[str]
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+

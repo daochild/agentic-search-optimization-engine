@@ -1,7 +1,11 @@
 [project]
 name = "agentic-search-optimization-engine"
 version = "0.1.0"
-description = "Add your description here"
+description = "Python CLI for heuristic SEO analysis, competitor comparison, and keyword core generation"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = []
+
+[project.scripts]
+seo-agent = "seo_agent_cli.cli:main"
+

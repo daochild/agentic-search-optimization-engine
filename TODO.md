@@ -1,0 +1,61 @@
+# TODO — Agentic Search Optimization Engine
+
+## MVP completed
+
+- [x] Create Python CLI package
+- [x] Add `analyze` command
+- [x] Support local HTML / URL / domain input
+- [x] Extract on-page SEO signals
+- [x] Infer niche hypotheses heuristically
+- [x] Compare target page against competitor pages
+- [x] Generate SEO-core opportunities
+- [x] Add JSON and text output
+- [x] Add fixture-based unit tests
+- [x] Add project documentation
+
+## Next: Phase 2 — smarter acquisition
+
+- [ ] Add `serp.py` adapter interface
+- [ ] Integrate one SERP provider
+- [ ] Support `geo`, `language`, `device`, `search_engine`
+- [ ] Collect top 5 primary competitors
+- [ ] Preserve up to 10 diverse SERP results when intent differs
+- [ ] Add page type classification for competitor URLs
+- [ ] Add site-wide crawl mode with page limit
+
+## Next: Phase 3 — LLM layer
+
+- [ ] Add provider abstraction for LLM calls
+- [ ] Summarize niche hypotheses using evidence blocks
+- [ ] Score keyword opportunities using structured prompts
+- [ ] Add content-gap explanations
+- [ ] Generate page recommendations per keyword cluster
+- [ ] Produce content brief draft from cluster bundle
+
+## Next: Phase 4 — production backend
+
+- [ ] Add `FastAPI` server mode
+- [ ] Add async jobs / workers
+- [ ] Add PostgreSQL storage for runs and outputs
+- [ ] Add Redis for queue / caching
+- [ ] Add export to CSV / Markdown / JSON artifact folder
+- [ ] Add auth / multi-tenant separation if productized
+
+## Quality / engineering
+
+- [ ] Add more parser edge-case tests
+- [ ] Add tests for malformed HTML
+- [ ] Add tests for empty title / description cases
+- [ ] Add tests for `--serp-file`
+- [ ] Add tests for remote HTTP source handling
+- [ ] Add lint / format configuration
+- [ ] Add CI workflow
+
+## Product decisions to validate
+
+- [ ] Which SERP provider to use first
+- [ ] Whether LLM should be optional or required
+- [ ] Whether SEO core should include volume / difficulty from third-party APIs
+- [ ] Whether output should be page-level or site-level by default
+- [ ] How to rank top 5 vs top 10 diverse competitors in reports
+

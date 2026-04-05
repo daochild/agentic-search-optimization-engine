@@ -1,6 +1,5 @@
-def main():
-    print("Hello from agentic-search-optimization-engine!")
+from seo_agent_cli.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
