@@ -194,7 +194,7 @@ def run_search(args: argparse.Namespace) -> int:
 def run_server(args: argparse.Namespace) -> int:
     try:
         import uvicorn
-    except ImportError as exc:
+    except ImportError:
         print("Error: FastAPI server dependencies are not installed. Install project dependencies first.", file=sys.stderr)
         return 1
 

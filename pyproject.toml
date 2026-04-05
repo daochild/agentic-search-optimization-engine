@@ -13,3 +13,19 @@ dependencies = [
 [project.scripts]
 seo-agent = "seo_agent_cli.cli:main"
 
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+

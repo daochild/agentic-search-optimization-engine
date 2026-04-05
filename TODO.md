@@ -47,13 +47,13 @@
 ## Quality / engineering
 
 - [x] Add more parser edge-case tests
-- [ ] Add tests for malformed HTML
-- [ ] Add tests for empty title / description cases
+- [x] Add tests for malformed HTML
+- [x] Add tests for empty title / description cases
 - [x] Add tests for `--serp-file`
 - [x] Add tests for direct keyword search mode
-- [ ] Add tests for remote HTTP source handling
-- [ ] Add lint / format configuration
-- [ ] Add CI workflow
+- [x] Add tests for remote HTTP source handling
+- [x] Add lint / format configuration
+- [x] Add CI workflow
 
 ## Product decisions to validate
 

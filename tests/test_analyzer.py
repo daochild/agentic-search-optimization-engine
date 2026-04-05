@@ -53,6 +53,26 @@ class AnalyzerTests(unittest.TestCase):
         self.assertTrue(result.opportunity_scores)
         self.assertIsNotNone(result.content_brief)
 
+    def test_analyze_page_warns_on_empty_title_and_description(self) -> None:
+        html_path = FIXTURES / "empty_meta_page.html"
+        html_path.write_text(
+            """<!doctype html>
+<html><head><title> </title><meta name="description" content=" "></head>
+<body><p>Only body text without headings.</p></body></html>
+""",
+            encoding="utf-8",
+        )
+        try:
+            service = SeoAnalysisService()
+            page = service.analyze_page(str(html_path))
+
+            self.assertEqual(page.title, "")
+            self.assertEqual(page.meta_description, "")
+            self.assertTrue(any("Title could not be extracted" in warning for warning in page.warnings))
+            self.assertTrue(any("No H1/H2/H3 headings" in warning for warning in page.warnings))
+        finally:
+            html_path.unlink(missing_ok=True)
+
     def test_query_driven_analyze_uses_serp_shortlist_and_crawl(self) -> None:
         serp_fixture = FIXTURES / "local_query_results.html"
         competitor_one = (FIXTURES / "competitor_agency.html").resolve().as_uri()
