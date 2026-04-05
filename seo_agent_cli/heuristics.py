@@ -7,11 +7,75 @@ from .models import KeywordOpportunity, NicheHypothesis, PageSeoData
 
 NICHE_RULES = {
     "Digital marketing and SEO": {"seo", "keyword", "keywords", "traffic", "content", "marketing", "agency", "ranking"},
+    "DeFi and crypto analytics": {
+        "defi",
+        "crypto",
+        "tvl",
+        "total value locked",
+        "protocol",
+        "protocols",
+        "chain",
+        "chains",
+        "stablecoin",
+        "stablecoins",
+        "yield",
+        "yields",
+        "revenue",
+        "fees",
+        "earnings",
+        "dex",
+        "dexs",
+        "bridge",
+        "bridges",
+        "token",
+        "tokens",
+        "blockchain",
+        "liquidity",
+        "analytics",
+        "dashboard",
+    },
     "Software and SaaS": {"software", "saas", "platform", "automation", "workflow", "analytics", "api", "dashboard"},
     "E-commerce and online retail": {"shop", "store", "buy", "price", "pricing", "cart", "delivery", "catalog"},
     "Healthcare and clinics": {"clinic", "doctor", "health", "dental", "patient", "treatment", "care", "medical"},
     "Finance and consulting": {"finance", "accounting", "tax", "audit", "consulting", "advisory", "investment", "legal"},
     "Education and learning": {"course", "training", "academy", "learn", "education", "lesson", "school", "program"},
+}
+
+NICHE_PRIORITY = {
+    "Digital marketing and SEO": 1.0,
+    "DeFi and crypto analytics": 1.3,
+    "Software and SaaS": 0.85,
+    "E-commerce and online retail": 1.0,
+    "Healthcare and clinics": 1.0,
+    "Finance and consulting": 1.0,
+    "Education and learning": 1.0,
+}
+
+GENERIC_NICHES = {"Software and SaaS"}
+SPECIALIZED_NICHE_TOKENS = {
+    "defi",
+    "crypto",
+    "tvl",
+    "total value locked",
+    "stablecoin",
+    "stablecoins",
+    "yield",
+    "yields",
+    "fees",
+    "revenue",
+    "earnings",
+    "protocol",
+    "protocols",
+    "chain",
+    "chains",
+    "dex",
+    "dexs",
+    "bridge",
+    "bridges",
+    "blockchain",
+    "liquidity",
+    "token",
+    "tokens",
 }
 
 TRANSACTIONAL_MARKERS = {"buy", "price", "pricing", "service", "services", "hire", "cost", "demo", "trial", "agency"}
@@ -32,14 +96,18 @@ PAGE_TYPE_PATTERNS = {
 def infer_niche_hypotheses(keyword_scores: dict[str, float], limit: int = 3) -> list[NicheHypothesis]:
     lowered_terms = {term.lower(): score for term, score in keyword_scores.items()}
     scored: list[NicheHypothesis] = []
+    specialized_signal = specialized_niche_signal(lowered_terms)
 
     for niche, markers in NICHE_RULES.items():
         evidence = [term for term in lowered_terms if term in markers]
         if not evidence:
             continue
-        score = sum(lowered_terms[term] for term in evidence)
-        confidence = min(0.95, round(0.25 + score / 100, 2))
-        scored.append(NicheHypothesis(name=niche, confidence=confidence, evidence=sorted(evidence)[:5]))
+        raw_score = sum(lowered_terms[term] for term in evidence)
+        weighted_score = raw_score * NICHE_PRIORITY.get(niche, 1.0)
+        if niche in GENERIC_NICHES and specialized_signal >= 20:
+            weighted_score *= 0.6
+        confidence = min(0.95, round(0.2 + weighted_score / 120 + min(len(evidence) * 0.04, 0.2), 2))
+        scored.append(NicheHypothesis(name=niche, confidence=confidence, evidence=top_evidence_terms(evidence, lowered_terms)))
 
     if not scored:
         top_terms = [term for term, _ in sorted(lowered_terms.items(), key=lambda item: item[1], reverse=True)[:5]]
@@ -60,6 +128,15 @@ def infer_niche_hypotheses(keyword_scores: dict[str, float], limit: int = 3) -> 
         if len(unique) >= limit:
             break
     return unique
+
+
+def top_evidence_terms(evidence: list[str], lowered_terms: dict[str, float], limit: int = 5) -> list[str]:
+    ranked = sorted(evidence, key=lambda term: (-lowered_terms.get(term, 0.0), term))
+    return ranked[:limit]
+
+
+def specialized_niche_signal(lowered_terms: dict[str, float]) -> float:
+    return sum(score for term, score in lowered_terms.items() if term in SPECIALIZED_NICHE_TOKENS)
 
 
 def build_page_insights(page: PageSeoData) -> list[str]:

@@ -2,12 +2,36 @@ from pathlib import Path
 import unittest
 
 from seo_agent_cli.analyzer import SeoAnalysisService
+from seo_agent_cli.heuristics import infer_niche_hypotheses
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
 class AnalyzerTests(unittest.TestCase):
+    def test_infer_niche_prioritizes_defi_analytics_over_generic_saas(self) -> None:
+        hypotheses = infer_niche_hypotheses(
+            {
+                "defi": 20.0,
+                "crypto": 8.5,
+                "analytics": 7.5,
+                "dashboard": 7.0,
+                "tvl": 10.5,
+                "revenue": 26.5,
+                "fees": 22.5,
+                "yields": 20.5,
+                "chains": 38.0,
+                "protocols": 7.5,
+                "stablecoins": 11.5,
+                "token": 10.0,
+                "api": 4.0,
+            }
+        )
+
+        self.assertTrue(hypotheses)
+        self.assertEqual(hypotheses[0].name, "DeFi and crypto analytics")
+        self.assertIn("defi", hypotheses[0].evidence)
+
     def test_builds_result_with_competitor_gaps(self) -> None:
         service = SeoAnalysisService()
         result = service.analyze(
