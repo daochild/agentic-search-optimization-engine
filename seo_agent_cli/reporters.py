@@ -43,6 +43,7 @@ def render_text(result: AnalysisResult) -> str:
     lines.append("")
 
     lines.append("Target page signals:")
+    lines.append(f"- Page type: {result.target.page_type}")
     lines.append(f"- Title: {result.target.title or '[missing]'}")
     lines.append(f"- Meta description: {result.target.meta_description or '[missing]'}")
     lines.append(f"- Headings found: {len(result.target.headings)}")
@@ -56,9 +57,21 @@ def render_text(result: AnalysisResult) -> str:
         lines.append(f"- {insight}")
     lines.append("")
 
+    if result.query:
+        lines.append(f"Query context: {result.query}")
+        if result.search_result:
+            context = result.search_result.context
+            lines.append(
+                f"- SERP provider={result.search_result.provider} | geo={context.geo or 'n/a'} | "
+                f"language={context.language or 'n/a'} | device={context.device or 'n/a'} | "
+                f"search_engine={context.search_engine or 'n/a'}"
+            )
+            lines.append(f"- Preserved SERP results: {len(result.search_result.results)} | primary shortlist: {len(result.search_result.primary_results)}")
+        lines.append("")
+
     lines.append(f"Competitors analyzed: {len(result.competitors)}")
     for competitor in result.competitors:
-        lines.append(f"- {competitor.page.resolved_url}")
+        lines.append(f"- {competitor.page.resolved_url} [{competitor.page.page_type}]")
         if competitor.overlap_terms:
             lines.append(f"  overlap: {', '.join(competitor.overlap_terms)}")
         if competitor.gap_terms:
@@ -77,6 +90,12 @@ def render_text(result: AnalysisResult) -> str:
     if not result.seo_core:
         lines.append("- No keyword opportunities were generated. Provide competitor inputs to surface more gaps.")
 
+    if result.crawled_pages:
+        lines.append("")
+        lines.append(f"Crawled target pages: {len(result.crawled_pages)}")
+        for page in result.crawled_pages:
+            lines.append(f"- {page.resolved_url} [{page.page_type}] | top keywords: {format_keywords(page.top_keywords[:6])}")
+
     if result.warnings:
         lines.append("")
         lines.append("Warnings:")
@@ -91,12 +110,19 @@ def render_search_text(result: SearchResult) -> str:
     lines.append(f"Search query: {result.query}")
     lines.append(f"Provider: {result.provider}")
     lines.append(f"Generated at: {result.generated_at}")
+    lines.append(
+        f"Context: geo={result.context.geo or 'n/a'} | language={result.context.language or 'n/a'} | "
+        f"device={result.context.device or 'n/a'} | search_engine={result.context.search_engine or 'n/a'}"
+    )
     lines.append("")
     lines.append(f"Results found: {len(result.results)}")
+    lines.append(f"Primary shortlist: {len(result.primary_results)}")
 
     for entry in result.results:
-        lines.append(f"{entry.position}. {entry.title}")
+        primary_marker = " *primary*" if any(primary.url == entry.url for primary in result.primary_results) else ""
+        lines.append(f"{entry.position}. {entry.title}{primary_marker}")
         lines.append(f"   URL: {entry.url}")
+        lines.append(f"   Page type: {entry.page_type}")
         if entry.snippet:
             lines.append(f"   Snippet: {entry.snippet}")
 
@@ -104,7 +130,7 @@ def render_search_text(result: SearchResult) -> str:
         lines.append("")
         lines.append("Analyzed result pages:")
         for page in result.analyzed_pages:
-            lines.append(f"- {page.resolved_url}")
+            lines.append(f"- {page.resolved_url} [{page.page_type}]")
             lines.append(f"  Title: {page.title or '[missing]'}")
             lines.append(f"  Top keywords: {format_keywords(page.top_keywords[:8])}")
 

@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Текущий проект реализован как Python CLI MVP с офлайн-дружественным пайплайном. Архитектура построена так, чтобы легко эволюционировать в API + worker model.
+Текущий проект реализован как Python CLI Phase 2 MVP с офлайн-дружественным пайплайном. Архитектура построена так, чтобы легко эволюционировать в API + worker model.
 
 ## 2. Current architecture layers
 
@@ -40,6 +40,18 @@
 - загрузка HTML;
 - optional probing `robots.txt` и `sitemap.xml` для remote HTTP sources.
 
+### 2.3.1 SERP acquisition layer
+
+Файлы: [`seo_agent_cli/serp.py`](seo_agent_cli/serp.py), [`seo_agent_cli/search.py`](seo_agent_cli/search.py)
+
+Ответственность:
+
+- direct query search by keyword phrase;
+- support for `geo`, `language`, `device`, `search_engine` metadata;
+- preserve up to 10 SERP results;
+- select primary top-5 shortlist;
+- page type classification for SERP entries.
+
 ### 2.4 Extraction layer
 
 Файл: [`seo_agent_cli/extractors.py`](seo_agent_cli/extractors.py)
@@ -62,7 +74,9 @@
 - page insights;
 - competitor insights;
 - keyword opportunity ranking;
-- intent and cluster inference.
+- intent and cluster inference;
+- page type classification;
+- crawl summary insights.
 
 ### 2.6 Presentation layer
 
@@ -89,6 +103,7 @@
 ```text
 CLI input
   -> cli.py
+  -> search.py / serp.py (optional query mode)
   -> analyzer.py
   -> crawler.py
   -> extractors.py
@@ -109,6 +124,15 @@ Optional input:
 
 - `competitor[]`
 - `serp_file`
+- `query`
+- `provider`
+- `serp_source`
+- `geo`
+- `language`
+- `device`
+- `search_engine`
+- `crawl_site`
+- `page_limit`
 - `max_competitors`
 - `max_core`
 - `timeout`
@@ -123,14 +147,25 @@ Root object:
 - `generated_at`
 - `niche_hypotheses[]`
 - `target`
+- `query`
+- `search_result`
 - `competitors[]`
+- `crawled_pages[]`
 - `seo_core[]`
 - `insights[]`
 - `warnings[]`
 
-## 5. Planned target architecture
+## 5. Current Phase 2 behavior
 
-## 5.1 Future modules
+- `search` mode can work directly from a keyword phrase like `купить машину украина`;
+- `analyze` mode can use `--query` to auto-discover competitors from SERP;
+- SERP keeps up to 10 raw results and derives a primary shortlist of up to 5;
+- target analysis can optionally crawl a bounded set of internal links;
+- reports expose page types for target, SERP entries, and competitors.
+
+## 6. Planned target architecture
+
+## 6.1 Future modules
 
 ### `NicheProfiler`
 
@@ -170,7 +205,7 @@ Root object:
 - groups into clusters;
 - produces final SEO core.
 
-## 5.2 Future runtime topology
+## 6.2 Future runtime topology
 
 ```text
 CLI / REST API
@@ -185,7 +220,7 @@ CLI / REST API
    -> Report exporter
 ```
 
-## 6. Design decisions
+## 7. Design decisions
 
 ### Decision 1: Python-first
 
@@ -211,15 +246,15 @@ CLI / REST API
 - отсутствие flaky network tests;
 - удобство локальной разработки.
 
-## 7. Known limitations of current architecture
+## 8. Known limitations of current architecture
 
-- анализируется одна страница, а не весь сайт;
+- crawl mode ограничен небольшим bounded sample, а не полным сайтом;
 - нет real-time search volume;
 - нет LLM scoring;
 - нет distributed crawling;
-- SERP пока приходит извне, а не собирается автоматически.
+- SERP provider сейчас ограничен DuckDuckGo HTML / file fixtures, без production-grade API.
 
-## 8. Extension path
+## 9. Extension path
 
 1. добавить `serp.py` с адаптером к SERP provider;
 2. добавить `llm.py` и структурированный scoring;

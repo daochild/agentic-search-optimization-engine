@@ -33,6 +33,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--serp-file",
         help="Path to a JSON array of competitor URLs or objects with 'url'/'domain' fields.",
     )
+    analyze_parser.add_argument("--query", help="Keyword phrase used to auto-discover top competitors from SERP.")
+    analyze_parser.add_argument(
+        "--provider",
+        default="duckduckgo",
+        choices=("duckduckgo", "file"),
+        help="SERP provider for query-driven competitor discovery.",
+    )
+    analyze_parser.add_argument("--serp-source", help="Fixture HTML path for the file-based SERP provider.")
+    analyze_parser.add_argument("--geo", help="Optional GEO market hint, for example: ua, pl, us.")
+    analyze_parser.add_argument("--language", help="Optional language hint, for example: uk, ru, en.")
+    analyze_parser.add_argument("--device", choices=("desktop", "mobile"), help="Optional device hint for SERP context.")
+    analyze_parser.add_argument("--search-engine", help="Optional search engine hint, e.g. google, duckduckgo.")
+    analyze_parser.add_argument("--crawl-site", action="store_true", help="Analyze a bounded sample of internal links from the target page.")
+    analyze_parser.add_argument("--page-limit", type=int, default=1, help="Maximum number of target pages to inspect including the seed page.")
     analyze_parser.add_argument("--max-competitors", type=int, default=5, help="Maximum number of competitors to analyze (1-10).")
     analyze_parser.add_argument("--max-core", type=int, default=20, help="Maximum number of SEO-core opportunities to return.")
     analyze_parser.add_argument("--timeout", type=int, default=10, help="HTTP timeout in seconds for remote sources.")
@@ -52,6 +66,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="SERP provider to use. 'file' is useful for offline tests.",
     )
     search_parser.add_argument("--serp-source", help="Fixture HTML path for the file-based SERP provider.")
+    search_parser.add_argument("--geo", help="Optional GEO market hint, for example: ua, pl, us.")
+    search_parser.add_argument("--language", help="Optional language hint, for example: uk, ru, en.")
+    search_parser.add_argument("--device", choices=("desktop", "mobile"), help="Optional device hint for SERP context.")
+    search_parser.add_argument("--search-engine", help="Optional search engine hint, e.g. google, duckduckgo.")
     search_parser.add_argument(
         "--analyze-pages",
         action="store_true",
@@ -74,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--max-competitors must be between 1 and 10")
         if args.max_core < 1 or args.max_core > 100:
             parser.error("--max-core must be between 1 and 100")
+        if args.page_limit < 1 or args.page_limit > 20:
+            parser.error("--page-limit must be between 1 and 20")
         return run_analyze(args)
 
     if args.command == "search":
@@ -92,6 +112,15 @@ def run_analyze(args: argparse.Namespace) -> int:
             target_source=args.site,
             competitor_sources=args.competitor,
             serp_file=args.serp_file,
+            query=args.query,
+            serp_provider_name=args.provider,
+            serp_source=args.serp_source,
+            geo=args.geo,
+            language=args.language,
+            device=args.device,
+            search_engine=args.search_engine,
+            crawl_site=args.crawl_site,
+            page_limit=args.page_limit,
             max_competitors=args.max_competitors,
             max_core_terms=args.max_core,
             timeout=args.timeout,
@@ -113,8 +142,13 @@ def run_search(args: argparse.Namespace) -> int:
         result = service.search(
             query=args.query,
             limit=args.top,
+            preserve_limit=10,
             analyze_pages=args.analyze_pages,
             timeout=args.timeout,
+            geo=args.geo,
+            language=args.language,
+            device=args.device,
+            search_engine=args.search_engine,
         )
     except (SerpError, FetchError, OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

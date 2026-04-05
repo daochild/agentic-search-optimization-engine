@@ -21,14 +21,18 @@ class SearchTests(unittest.TestCase):
         self.assertIn("AUTO.RIA", results[0].title)
         self.assertEqual(results[0].url, "https://auto.ria.com/uk/car/used/")
         self.assertIn("Продажа автомобилей", results[0].snippet)
+        self.assertEqual(results[0].page_type, "listing")
 
     def test_search_service_uses_file_provider(self) -> None:
         service = SearchService(provider=FileSerpProvider(str(FIXTURES / "duckduckgo_search_results.html")))
-        result = service.search(query="купить машину украина", limit=2)
+        result = service.search(query="купить машину украина", limit=2, preserve_limit=3, geo="ua", language="uk", device="mobile", search_engine="google")
 
         self.assertEqual(result.query, "купить машину украина")
         self.assertEqual(result.provider, "file")
-        self.assertEqual(len(result.results), 2)
+        self.assertEqual(len(result.results), 3)
+        self.assertEqual(len(result.primary_results), 2)
+        self.assertEqual(result.context.geo, "ua")
+        self.assertEqual(result.context.device, "mobile")
 
     def test_cli_search_json_output(self) -> None:
         output_path = FIXTURES / "search_report.json"
@@ -54,6 +58,7 @@ class SearchTests(unittest.TestCase):
         payload = json.loads(output_path.read_text(encoding="utf-8"))
         self.assertEqual(payload["query"], "купить машину украина")
         self.assertEqual(len(payload["results"]), 3)
+        self.assertEqual(len(payload["primary_results"]), 3)
         self.assertIn("auto.ria.com", payload["results"][0]["url"])
 
         output_path.unlink()

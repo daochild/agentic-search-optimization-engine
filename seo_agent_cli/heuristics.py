@@ -18,6 +18,16 @@ TRANSACTIONAL_MARKERS = {"buy", "price", "pricing", "service", "services", "hire
 COMMERCIAL_MARKERS = {"best", "top", "compare", "comparison", "review", "reviews", "alternative", "alternatives", "vs"}
 INFORMATIONAL_MARKERS = {"how", "guide", "what", "tips", "checklist", "examples", "template", "learn"}
 
+PAGE_TYPE_PATTERNS = {
+    "search_results": {"search", "results", "filter", "catalog search"},
+    "product": {"product", "buy", "price", "pricing", "cart", "checkout"},
+    "listing": {"catalog", "list", "listing", "cars", "used", "inventory", "offers"},
+    "service": {"service", "services", "agency", "consulting", "solution", "solutions"},
+    "blog": {"blog", "article", "news", "post"},
+    "guide": {"guide", "how", "tips", "checklist", "tutorial"},
+    "homepage": {"home", "homepage"},
+}
+
 
 def infer_niche_hypotheses(keyword_scores: dict[str, float], limit: int = 3) -> list[NicheHypothesis]:
     lowered_terms = {term.lower(): score for term, score in keyword_scores.items()}
@@ -76,6 +86,8 @@ def build_page_insights(page: PageSeoData) -> list[str]:
         insights.append("sitemap.xml is missing or unreachable; add one for better indexation discovery.")
     if len(page.keyword_scores) < 10:
         insights.append("Low keyword surface detected; enrich the page with deeper topical coverage and long-tail variants.")
+    if page.page_type == "homepage":
+        insights.append("The analyzed page looks like a homepage; a landing page tailored to the target query may rank better.")
     return insights
 
 
@@ -88,6 +100,14 @@ def build_competitor_insights(overlap_terms: list[str], gap_terms: list[str]) ->
     if not overlap_terms and gap_terms:
         insights.append("The target positioning appears differentiated; validate whether this is intentional or a visibility gap.")
     return insights
+
+
+def build_crawl_insights(crawled_pages: list[PageSeoData]) -> list[str]:
+    if not crawled_pages:
+        return []
+    page_types = Counter(page.page_type for page in crawled_pages)
+    dominant = ", ".join(f"{page_type}:{count}" for page_type, count in page_types.most_common(3))
+    return [f"Crawl sample analyzed {len(crawled_pages)} internal pages. Dominant page types: {dominant}."]
 
 
 def build_keyword_opportunities(target: PageSeoData, competitors: list[PageSeoData], max_terms: int = 25) -> list[KeywordOpportunity]:
@@ -210,4 +230,29 @@ def build_rationale(term: str, target_score: float, competitor_score: float, com
     if source == "shared_market":
         return f"'{term}' is relevant to both the target and competitors; strengthen coverage to defend visibility."
     return f"'{term}' is already present on the target page; maintain and expand supporting coverage."
+
+
+def classify_page_type(url: str, title: str = "", snippet: str = "", headings: list[str] | None = None) -> str:
+    parsed = urlparse(url)
+    path = parsed.path.lower().strip("/")
+    tail = path.split("/")[-1] if path else ""
+    tokens = set(part for part in tail.replace("-", "/").replace("_", "/").split("/") if part)
+    text_tokens = set((title + " " + snippet + " " + " ".join(headings or [])).lower().split())
+
+    if not path:
+        return "homepage"
+    if "search" in tokens or "result" in tokens or "results" in tokens:
+        return "search_results"
+    if any(token in tokens or token in text_tokens for token in PAGE_TYPE_PATTERNS["product"]):
+        return "product"
+    if any(token in tokens or token in text_tokens for token in PAGE_TYPE_PATTERNS["listing"]):
+        return "listing"
+    if any(token in tokens or token in text_tokens for token in PAGE_TYPE_PATTERNS["service"]):
+        return "service"
+    if any(token in tokens or token in text_tokens for token in PAGE_TYPE_PATTERNS["blog"]):
+        return "blog"
+    if any(token in tokens or token in text_tokens for token in PAGE_TYPE_PATTERNS["guide"]):
+        return "guide"
+    return "landing"
+
 

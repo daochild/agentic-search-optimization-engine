@@ -15,6 +15,7 @@ class NicheHypothesis:
 class PageSeoData:
     source: str
     resolved_url: str
+    page_type: str
     title: str
     meta_description: str
     meta_keywords: list[str]
@@ -61,6 +62,15 @@ class SerpEntry:
     url: str
     display_url: str
     snippet: str
+    page_type: str = "unknown"
+
+
+@dataclass(slots=True)
+class SearchContext:
+    geo: str | None = None
+    language: str | None = None
+    device: str | None = None
+    search_engine: str | None = None
 
 
 @dataclass(slots=True)
@@ -69,6 +79,8 @@ class SearchResult:
     provider: str
     generated_at: str
     results: list[SerpEntry]
+    primary_results: list[SerpEntry] = field(default_factory=list)
+    context: SearchContext = field(default_factory=SearchContext)
     analyzed_pages: list[PageSeoData] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -85,6 +97,9 @@ class AnalysisResult:
     competitors: list[CompetitorAnalysis]
     seo_core: list[KeywordOpportunity]
     insights: list[str]
+    query: str | None = None
+    search_result: SearchResult | None = None
+    crawled_pages: list[PageSeoData] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:

@@ -60,6 +60,56 @@ class CliTests(unittest.TestCase):
 
         output_path.unlink()
 
+    def test_cli_analyze_with_query_and_file_provider(self) -> None:
+        output_path = FIXTURES / "report_from_query.json"
+        serp_fixture = FIXTURES / "cli_local_query_results.html"
+        if output_path.exists():
+            output_path.unlink()
+
+        serp_fixture.write_text(
+            f"""<!doctype html>
+<html><body>
+  <div class=\"result\"><a class=\"result__a\" href=\"{(FIXTURES / 'competitor_agency.html').resolve().as_uri()}\">Agency SERP result</a><div class=\"result__snippet\">Keyword gap analysis and SEO services.</div></div>
+  <div class=\"result\"><a class=\"result__a\" href=\"{(FIXTURES / 'competitor_content.html').resolve().as_uri()}\">Content SERP result</a><div class=\"result__snippet\">Topic clusters and content briefs.</div></div>
+</body></html>""",
+            encoding="utf-8",
+        )
+
+        exit_code = main(
+            [
+                "analyze",
+                "--site",
+                str(FIXTURES / "target_site.html"),
+                "--query",
+                "купить машину украина",
+                "--provider",
+                "file",
+                "--serp-source",
+                str(serp_fixture),
+                "--geo",
+                "ua",
+                "--language",
+                "uk",
+                "--device",
+                "mobile",
+                "--search-engine",
+                "google",
+                "--format",
+                "json",
+                "--output",
+                str(output_path),
+            ]
+        )
+
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(output_path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["query"], "купить машину украина")
+        self.assertEqual(payload["search_result"]["context"]["geo"], "ua")
+        self.assertEqual(len(payload["competitors"]), 2)
+
+        output_path.unlink()
+        serp_fixture.unlink()
+
 
 if __name__ == "__main__":
     unittest.main()

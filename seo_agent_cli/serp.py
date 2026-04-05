@@ -7,6 +7,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote_plus, unquote, urlparse
 from urllib.request import Request, urlopen
 
+from .heuristics import classify_page_type
 from .models import SerpEntry
 
 SEARCH_HEADERS = {
@@ -23,14 +24,35 @@ class SerpProvider(ABC):
     name: str
 
     @abstractmethod
-    def search(self, query: str, limit: int = 5, timeout: int = 10) -> list[SerpEntry]:
+    def search(
+        self,
+        query: str,
+        limit: int = 10,
+        timeout: int = 10,
+        *,
+        geo: str | None = None,
+        language: str | None = None,
+        device: str | None = None,
+        search_engine: str | None = None,
+    ) -> list[SerpEntry]:
         raise NotImplementedError
 
 
 class DuckDuckGoHtmlProvider(SerpProvider):
     name = "duckduckgo"
 
-    def search(self, query: str, limit: int = 5, timeout: int = 10) -> list[SerpEntry]:
+    def search(
+        self,
+        query: str,
+        limit: int = 10,
+        timeout: int = 10,
+        *,
+        geo: str | None = None,
+        language: str | None = None,
+        device: str | None = None,
+        search_engine: str | None = None,
+    ) -> list[SerpEntry]:
+        del geo, language, device, search_engine
         url = f"https://html.duckduckgo.com/html/?q={quote_plus(query)}"
         request = Request(url, headers=SEARCH_HEADERS)
         try:
@@ -49,8 +71,18 @@ class FileSerpProvider(SerpProvider):
     def __init__(self, path: str) -> None:
         self.path = Path(path)
 
-    def search(self, query: str, limit: int = 5, timeout: int = 10) -> list[SerpEntry]:
-        del query, timeout
+    def search(
+        self,
+        query: str,
+        limit: int = 10,
+        timeout: int = 10,
+        *,
+        geo: str | None = None,
+        language: str | None = None,
+        device: str | None = None,
+        search_engine: str | None = None,
+    ) -> list[SerpEntry]:
+        del query, timeout, geo, language, device, search_engine
         if not self.path.exists():
             raise SerpError(f"SERP fixture file not found: {self.path}")
         html = self.path.read_text(encoding="utf-8")
@@ -95,6 +127,7 @@ class _DuckDuckGoHtmlParser(HTMLParser):
                         url=self._current_href,
                         display_url=self._current_display_url,
                         snippet=" ".join(part for part in self._snippet_parts if part).strip(),
+                        page_type=classify_page_type(self._current_href, title=title, snippet=" ".join(part for part in self._snippet_parts if part).strip()),
                     )
                 )
             self._capture_title = False
@@ -168,4 +201,25 @@ def display_url_from_href(url: str) -> str:
     if parsed.netloc:
         return parsed.netloc + parsed.path.rstrip("/")
     return normalized
+
+
+def select_primary_results(results: list[SerpEntry], limit: int = 5) -> list[SerpEntry]:
+    selected: list[SerpEntry] = []
+    seen_page_types: set[str] = set()
+
+    for entry in results:
+        if entry.page_type not in seen_page_types:
+            selected.append(entry)
+            seen_page_types.add(entry.page_type)
+        if len(selected) >= limit:
+            return selected
+
+    for entry in results:
+        if entry in selected:
+            continue
+        selected.append(entry)
+        if len(selected) >= limit:
+            break
+    return selected
+
 

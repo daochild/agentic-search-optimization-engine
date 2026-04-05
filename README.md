@@ -2,7 +2,7 @@
 
 Python CLI-приложение для базового SEO-анализа целевого сайта, сравнения с конкурентами и генерации SEO-ядра.
 
-Текущий статус: **MVP, runnable, offline-friendly**.
+Текущий статус: **Phase 2 CLI MVP, runnable, offline-friendly**.
 
 ## Что уже реализовано
 
@@ -14,6 +14,11 @@ Python CLI-приложение для базового SEO-анализа це�
 - сравнение целевой страницы с конкурентами
 - генерация SEO-core / keyword opportunities
 - прямой поиск по ключевой фразе через SERP provider
+- query-driven competitor discovery из SERP
+- поддержка `geo`, `language`, `device`, `search_engine`
+- сохранение до 10 SERP результатов и выбор primary top-5 shortlist
+- page type classification для target / SERP / competitors
+- bounded crawl mode для target site с `--page-limit`
 - вывод в `text` и `json`
 - загрузка списка конкурентов из JSON через `--serp-file`
 
@@ -142,6 +147,37 @@ python main.py search \
   --format text
 ```
 
+### 6. Query-driven analysis по ключевой фразе
+
+Если у тебя есть целевой сайт и нужно автоматически подтянуть конкурентов из SERP по ключу:
+
+```bash
+python main.py analyze \
+  --site tests/fixtures/target_site.html \
+  --query "купить машину украина" \
+  --provider file \
+  --serp-source tests/fixtures/duckduckgo_search_results.html \
+  --geo ua \
+  --language uk \
+  --device mobile \
+  --search-engine google \
+  --max-competitors 5 \
+  --max-core 10 \
+  --format text
+```
+
+### 7. Bounded crawl mode для target site
+
+```bash
+python main.py analyze \
+  --site tests/fixtures/target_site.html \
+  --crawl-site \
+  --page-limit 3 \
+  --format text
+```
+
+Этот режим берёт seed page и анализирует ограниченное число внутренних ссылок.
+
 Файл `serp_results.json` должен содержать массив строк или объектов с полем `url`, `domain` или `source`.
 
 Пример:
@@ -160,7 +196,9 @@ CLI возвращает:
 
 - `niche_hypotheses` — 2–3 гипотезы ниши
 - `target` — on-page SEO сигналы целевой страницы
+- `search_result` — SERP context и preserved/primary results при `--query`
 - `competitors` — анализ пересечений и gaps по конкурентам
+- `crawled_pages` — дополнительные страницы target site при `--crawl-site`
 - `seo_core` — итоговое SEO-ядро с полями:
   - `term`
   - `cluster`
@@ -180,7 +218,8 @@ CLI возвращает:
 - прототипирования пайплайна
 - проверки формата результата
 - быстрой локальной проверки HTML-страниц
-- подготовки к следующему этапу: SERP APIs + LLM + persistence
+- query-driven competitor discovery
+- подготовки к следующему этапу: richer SERP APIs + LLM + persistence
 
 ## Следующие шаги
 

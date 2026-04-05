@@ -4,13 +4,16 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import urljoin, urlparse
 
 from .crawler import FetchError, fetch_text
 from .extractors import extract_seo_signals
 from .heuristics import (
     build_competitor_insights,
+    build_crawl_insights,
     build_keyword_opportunities,
     build_page_insights,
+    classify_page_type,
     infer_niche_hypotheses,
 )
 from .models import AnalysisResult, CompetitorAnalysis, PageSeoData
@@ -23,19 +26,53 @@ class SeoAnalysisService:
         target_source: str,
         competitor_sources: Iterable[str] | None = None,
         serp_file: str | None = None,
+        query: str | None = None,
+        serp_provider_name: str = "duckduckgo",
+        serp_source: str | None = None,
+        geo: str | None = None,
+        language: str | None = None,
+        device: str | None = None,
+        search_engine: str | None = None,
+        crawl_site: bool = False,
+        page_limit: int = 1,
         max_competitors: int = 5,
         max_core_terms: int = 25,
         timeout: int = 10,
     ) -> AnalysisResult:
         warnings: list[str] = []
         target_page = self.analyze_page(target_source, timeout=timeout)
+        crawled_pages: list[PageSeoData] = []
+        search_result = None
+
+        if crawl_site and page_limit > 1:
+            crawled_pages = self.crawl_site(target_page, page_limit=page_limit, timeout=timeout)
+
         competitor_candidates = self._merge_competitor_sources(competitor_sources or [], serp_file)
+        if query:
+            from .search import SearchService
+            from .serp import create_serp_provider
+
+            provider = create_serp_provider(serp_provider_name, source=serp_source)
+            search_result = SearchService(provider=provider).search(
+                query=query,
+                limit=max_competitors,
+                preserve_limit=10,
+                analyze_pages=False,
+                timeout=timeout,
+                geo=geo,
+                language=language,
+                device=device,
+                search_engine=search_engine,
+            )
+            competitor_candidates.extend(entry.url for entry in search_result.primary_results)
+
         if len(competitor_candidates) > 10:
             warnings.append("Competitor input exceeded 10 sources; truncating to the first 10 entries.")
-        competitor_candidates = competitor_candidates[: min(max_competitors, 10)]
+        competitor_candidates = dedupe_sources(competitor_candidates)[:10]
+        primary_candidates = competitor_candidates[: min(max_competitors, 5)]
 
         competitor_analyses: list[CompetitorAnalysis] = []
-        for source in competitor_candidates:
+        for source in primary_candidates:
             try:
                 competitor_page = self.analyze_page(source, timeout=timeout)
             except FetchError as exc:
@@ -53,7 +90,7 @@ class SeoAnalysisService:
                 )
             )
 
-        insights = build_page_insights(target_page)
+        insights = build_page_insights(target_page) + build_crawl_insights(crawled_pages)
         if not competitor_candidates:
             warnings.append("No competitor sources were provided. SERP auto-discovery is not enabled in the offline MVP.")
         niche_hypotheses = infer_niche_hypotheses(target_page.keyword_scores)
@@ -67,6 +104,9 @@ class SeoAnalysisService:
             competitors=competitor_analyses,
             seo_core=seo_core,
             insights=insights,
+            query=query,
+            search_result=search_result,
+            crawled_pages=crawled_pages,
             warnings=warnings + target_page.warnings,
         )
 
@@ -81,6 +121,7 @@ class SeoAnalysisService:
         return PageSeoData(
             source=source,
             resolved_url=fetch_result.resolved_url,
+            page_type=classify_page_type(fetch_result.resolved_url, title=signals.title, snippet=signals.meta_description, headings=signals.headings),
             title=signals.title,
             meta_description=signals.meta_description,
             meta_keywords=signals.meta_keywords,
@@ -92,6 +133,23 @@ class SeoAnalysisService:
             keyword_scores=signals.keyword_scores,
             warnings=warnings,
         )
+
+    def crawl_site(self, seed_page: PageSeoData, page_limit: int = 3, timeout: int = 10) -> list[PageSeoData]:
+        discovered: list[PageSeoData] = []
+        seen: set[str] = {seed_page.resolved_url}
+
+        for link in seed_page.links:
+            if len(discovered) >= max(page_limit - 1, 0):
+                break
+            resolved = resolve_link_source(seed_page.resolved_url, link)
+            if not resolved or resolved in seen or not is_internal_link(seed_page.resolved_url, resolved):
+                continue
+            seen.add(resolved)
+            try:
+                discovered.append(self.analyze_page(resolved, timeout=timeout))
+            except FetchError:
+                continue
+        return discovered
 
     def _merge_competitor_sources(self, sources: Iterable[str], serp_file: str | None) -> list[str]:
         merged = [source for source in sources if source]
@@ -138,4 +196,36 @@ def extract_source(item: object) -> str | None:
         value = item.get("url") or item.get("domain") or item.get("source")
         return value if isinstance(value, str) else None
     return None
+
+
+def dedupe_sources(sources: Iterable[str]) -> list[str]:
+    unique: list[str] = []
+    seen: set[str] = set()
+    for source in sources:
+        if source in seen:
+            continue
+        seen.add(source)
+        unique.append(source)
+    return unique
+
+
+def is_internal_link(base_url: str, candidate: str) -> bool:
+    base = urlparse(base_url)
+    target = urlparse(candidate)
+    if base.scheme == "file" and target.scheme == "file":
+        return True
+    return bool(base.netloc and base.netloc == target.netloc)
+
+
+def resolve_link_source(base_url: str, link: str) -> str | None:
+    if not link or link.startswith("#") or link.startswith("mailto:") or link.startswith("tel:"):
+        return None
+    base = urlparse(base_url)
+    if base.scheme == "file":
+        base_path = Path(base.path.lstrip("/"))
+        if link.startswith("/"):
+            return (base_path.parent / link.lstrip("/")).resolve().as_uri()
+        return (base_path.parent / link).resolve().as_uri()
+    return urljoin(base_url, link)
+
 

@@ -18,11 +18,11 @@
 
 - [x] Add `serp.py` adapter interface
 - [x] Integrate one SERP provider
-- [ ] Support `geo`, `language`, `device`, `search_engine`
-- [ ] Collect top 5 primary competitors
-- [ ] Preserve up to 10 diverse SERP results when intent differs
-- [ ] Add page type classification for competitor URLs
-- [ ] Add site-wide crawl mode with page limit
+- [x] Support `geo`, `language`, `device`, `search_engine`
+- [x] Collect top 5 primary competitors
+- [x] Preserve up to 10 diverse SERP results when intent differs
+- [x] Add page type classification for competitor URLs
+- [x] Add site-wide crawl mode with page limit
 
 ## Next: Phase 3 — LLM layer
 
