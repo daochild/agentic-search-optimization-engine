@@ -11,6 +11,8 @@ from uuid import uuid4
 
 from .analyzer import SeoAnalysisService
 from .reporters import (
+    DEFAULT_DATA_DIR,
+    derive_report_slug,
     render_analysis,
     render_analysis_csv,
     render_analysis_markdown,
@@ -126,7 +128,7 @@ class JobManager:
         self._worker_lock = threading.Lock()
 
     @classmethod
-    def default(cls, root_dir: str | Path = ".seo-agent") -> "JobManager":
+    def default(cls, root_dir: str | Path = DEFAULT_DATA_DIR) -> "JobManager":
         return cls(store=FileJobStore(root_dir))
 
     def start(self) -> None:
@@ -162,7 +164,10 @@ class JobManager:
         job = self.require_job(job_id)
         if job.status != "succeeded":
             raise ValueError(f"Job {job_id} is not finished successfully.")
-        return self.store.read_json_artifact(job_id, f"{job.kind}_result.json")
+        json_path = job.artifacts.get("json")
+        if not json_path:
+            raise ValueError(f"Job {job_id} has no JSON artifact.")
+        return json.loads(Path(json_path).read_text(encoding="utf-8"))
 
     def require_job(self, job_id: str) -> JobRecord:
         job = self.get_job(job_id)
@@ -201,6 +206,7 @@ class JobManager:
                 text_content = render_analysis(result, output_format="text")
                 markdown_content = render_analysis_markdown(result)
                 csv_content = render_analysis_csv(result)
+                slug = derive_report_slug(result.target_url, fallback="website")
                 job.result_preview = {
                     "target_url": result.target_url,
                     "competitor_count": len(result.competitors),
@@ -212,17 +218,21 @@ class JobManager:
                 text_content = render_search_result(result, output_format="text")
                 markdown_content = render_search_markdown(result)
                 csv_content = render_search_csv(result)
+                lead_source = next((item.url for item in result.primary_results), None) or next((item.url for item in result.results), None) or result.query
+                slug = derive_report_slug(lead_source, fallback=result.query or "website")
                 job.result_preview = {
                     "query": result.query,
                     "results_count": len(result.results),
                     "primary_count": len(result.primary_results),
                 }
 
+            report_kind = "analysis" if kind == "analyze" else "search"
+            date_stamp = report_date_for_job(result.generated_at)
             job.artifacts = {
-                "json": str(self.store.write_artifact(job.job_id, f"{kind}_result.json", json_content)),
-                "text": str(self.store.write_artifact(job.job_id, f"{kind}_result.txt", text_content)),
-                "markdown": str(self.store.write_artifact(job.job_id, f"{kind}_result.md", markdown_content)),
-                "csv": str(self.store.write_artifact(job.job_id, f"{kind}_result.csv", csv_content)),
+                "json": str(self.store.write_artifact(job.job_id, f"{slug}_{report_kind}_{date_stamp}.json", json_content)),
+                "text": str(self.store.write_artifact(job.job_id, f"{slug}_{report_kind}_{date_stamp}.txt", text_content)),
+                "markdown": str(self.store.write_artifact(job.job_id, f"{slug}_{report_kind}_{date_stamp}.md", markdown_content)),
+                "csv": str(self.store.write_artifact(job.job_id, f"{slug}_{report_kind}_{date_stamp}.csv", csv_content)),
             }
             job.status = "succeeded"
         except Exception as exc:
@@ -247,6 +257,13 @@ def default_search_service_factory(*, provider_name: str, serp_source: str | Non
 
 def utcnow() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def report_date_for_job(generated_at: str) -> str:
+    try:
+        return datetime.fromisoformat(generated_at).strftime("%Y%m%d")
+    except ValueError:
+        return generated_at[:10].replace("-", "") or "unknown-date"
 
 
 def job_to_api(job: JobRecord) -> dict[str, Any]:

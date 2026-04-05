@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 import csv
+from datetime import datetime
 import io
 import json
+import re
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from .models import AnalysisResult, SearchResult
+
+
+DEFAULT_DATA_DIR = Path("data")
 
 
 
@@ -150,7 +156,60 @@ def write_output(content: str, output_path: str | None) -> None:
     if not output_path:
         return
     path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content + ("\n" if not content.endswith("\n") else ""), encoding="utf-8")
+
+
+def default_analysis_output_path(
+    result: AnalysisResult,
+    *,
+    output_format: str,
+    root_dir: str | Path = DEFAULT_DATA_DIR,
+) -> str:
+    slug = derive_report_slug(result.target_url, fallback="website")
+    return str(Path(root_dir) / build_report_filename(slug=slug, report_kind="analysis", generated_at=result.generated_at, output_format=output_format))
+
+
+def default_search_output_path(
+    result: SearchResult,
+    *,
+    output_format: str,
+    root_dir: str | Path = DEFAULT_DATA_DIR,
+) -> str:
+    lead_source = next((item.url for item in result.primary_results), None) or next((item.url for item in result.results), None) or result.query
+    slug = derive_report_slug(lead_source, fallback=result.query or "website")
+    return str(Path(root_dir) / build_report_filename(slug=slug, report_kind="search", generated_at=result.generated_at, output_format=output_format))
+
+
+def build_report_filename(*, slug: str, report_kind: str, generated_at: str, output_format: str) -> str:
+    extension = "json" if output_format == "json" else "txt"
+    return f"{slug}_{report_kind}_{report_date(generated_at)}.{extension}"
+
+
+def report_date(generated_at: str) -> str:
+    try:
+        return datetime.fromisoformat(generated_at).strftime("%Y%m%d")
+    except ValueError:
+        return generated_at[:10].replace("-", "") or "unknown-date"
+
+
+def derive_report_slug(source: str | None, fallback: str = "website") -> str:
+    if not source:
+        return sanitize_slug(fallback)
+    parsed = urlparse(source)
+    host = (parsed.netloc or "").lower().replace("www.", "")
+    if host:
+        parts = [part for part in host.split(".") if part]
+        candidate = "-".join(parts[:-1] or parts)
+        return sanitize_slug(candidate or fallback)
+    path = parsed.path or source
+    stem = Path(path).stem or fallback
+    return sanitize_slug(stem)
+
+
+def sanitize_slug(value: str) -> str:
+    normalized = re.sub(r"[^a-zA-Z0-9]+", "-", value.strip().lower()).strip("-")
+    return normalized or "website"
 
 
 

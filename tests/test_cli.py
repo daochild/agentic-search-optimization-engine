@@ -2,6 +2,8 @@ from pathlib import Path
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
+import tempfile
 import unittest
 
 from seo_agent_cli.cli import build_parser, main
@@ -46,6 +48,40 @@ class CliTests(unittest.TestCase):
         self.assertEqual(args.host, "0.0.0.0")
         self.assertEqual(args.port, 9000)
         self.assertEqual(args.artifacts_dir, "phase4-artifacts")
+
+    def test_cli_parser_defaults_serve_artifacts_to_data(self) -> None:
+        parser = build_parser()
+        args = parser.parse_args(["serve"])
+
+        self.assertEqual(args.artifacts_dir, "data")
+
+    def test_cli_analyze_writes_default_report_to_data_folder(self) -> None:
+        previous_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            os.chdir(temp_dir)
+            try:
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    exit_code = main(
+                        [
+                            "analyze",
+                            "--site",
+                            str((FIXTURES / "target_site.html").resolve()),
+                            "--competitor",
+                            str((FIXTURES / "competitor_agency.html").resolve()),
+                            "--llm-provider",
+                            "none",
+                            "--format",
+                            "json",
+                        ]
+                    )
+
+                self.assertEqual(exit_code, 0)
+                created = list((Path(temp_dir) / "data").glob("target-site_analysis_*.json"))
+                self.assertEqual(len(created), 1)
+                payload = json.loads(created[0].read_text(encoding="utf-8"))
+                self.assertIn("seo_core", payload)
+            finally:
+                os.chdir(previous_cwd)
 
     def test_cli_json_output(self) -> None:
         output_path = FIXTURES / "report.json"

@@ -30,6 +30,8 @@ Python CLI + API приложение для базового SEO-анализа
 - async background jobs for `analyze` and `search`
 - file-backed persistence for job metadata and result artifacts
 - export artifacts in `json`, `text`, `markdown`, and `csv`
+- default report output in `data/`
+- default report naming: `<website>_analysis_<date>` and `<website>_search_<date>`
 - вывод в `text` и `json`
 - загрузка списка конкурентов из JSON через `--serp-file`
 
@@ -92,7 +94,7 @@ python main.py analyze --site tests/fixtures/target_site.html --competitor tests
 python main.py search --query "купить машину украина" --top 5 --format text
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider local --brief-audience "SEO manager" --max-core 8 --format text
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider ollama --llm-model deepseek-v3.2:cloud --llm-timeout 250 --brief-audience "SEO manager" --max-core 8 --format json
-python main.py serve --host 127.0.0.1 --port 8000 --artifacts-dir .seo-agent
+python main.py serve --host 127.0.0.1 --port 8000 --artifacts-dir data
 ```
 
 ## Примеры использования
@@ -114,6 +116,12 @@ python main.py analyze \
   --site tests/fixtures/target_site.html \
   --competitor tests/fixtures/competitor_agency.html \
   --format json
+```
+
+Если `--output` не задан, отчёт по умолчанию будет сохранён в `data/` c именем вида:
+
+```text
+target-site_analysis_20260405.json
 ```
 
 ### 3. Конкуренты через `--serp-file`
@@ -144,6 +152,12 @@ python main.py search \
   --query "купить машину украина" \
   --top 5 \
   --format json
+```
+
+Если `--output` не задан, search report по умолчанию будет сохранён в `data/` c именем вида:
+
+```text
+auto-ria_search_20260405.json
 ```
 
 Если нужен дополнительный анализ найденных страниц:
@@ -279,7 +293,7 @@ python main.py analyze \
 python main.py serve \
   --host 127.0.0.1 \
   --port 8000 \
-  --artifacts-dir .seo-agent
+  --artifacts-dir data
 ```
 
 Ключевые endpoints:
@@ -323,15 +337,15 @@ curl -X POST "http://127.0.0.1:8000/api/v1/jobs/search" \
 Artifacts сохраняются в каталоге, указанном через `--artifacts-dir`, в структуре:
 
 ```text
-.seo-agent/
+data/
 ├── jobs/
 │   └── <job_id>.json
 └── artifacts/
     └── <job_id>/
-        ├── analyze_result.json
-        ├── analyze_result.txt
-        ├── analyze_result.md
-        └── analyze_result.csv
+        ├── <website>_analysis_<date>.json
+        ├── <website>_analysis_<date>.txt
+        ├── <website>_analysis_<date>.md
+        └── <website>_analysis_<date>.csv
 ```
 
 Файл `serp_results.json` должен содержать массив строк или объектов с полем `url`, `domain` или `source`.

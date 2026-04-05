@@ -46,6 +46,8 @@ class ServerTests(unittest.TestCase):
                 self.assertIn("json", job["artifacts"])
                 self.assertIn("markdown", job["artifacts"])
                 self.assertIn("csv", job["artifacts"])
+                self.assertTrue(job["artifacts"]["json"].startswith("target-site_analysis_"))
+                self.assertTrue(job["artifacts"]["json"].endswith(".json"))
 
                 result = client.get(f"/api/v1/jobs/{job_id}/result")
                 self.assertEqual(result.status_code, 200)
@@ -61,7 +63,7 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(markdown.status_code, 200)
                 self.assertIn("# SEO analysis", markdown.text)
 
-                csv_artifact = Path(temp_dir) / "artifacts" / job_id / "analyze_result.csv"
+                csv_artifact = Path(temp_dir) / "artifacts" / job_id / job["artifacts"]["csv"]
                 self.assertTrue(csv_artifact.exists())
 
     def test_search_job_lifecycle(self) -> None:
@@ -86,6 +88,8 @@ class ServerTests(unittest.TestCase):
                 job = self._wait_for_job(client, job_id)
                 self.assertEqual(job["status"], "succeeded")
                 self.assertEqual(job["kind"], "search")
+                self.assertTrue(job["artifacts"]["json"].startswith("auto-ria_search_"))
+                self.assertTrue(job["artifacts"]["json"].endswith(".json"))
 
                 result = client.get(f"/api/v1/jobs/{job_id}/result")
                 self.assertEqual(result.status_code, 200)

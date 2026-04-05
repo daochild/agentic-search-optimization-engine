@@ -2,6 +2,8 @@ from pathlib import Path
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -65,6 +67,33 @@ class SearchTests(unittest.TestCase):
         self.assertIn("auto.ria.com", payload["results"][0]["url"])
 
         output_path.unlink()
+
+    def test_cli_search_writes_default_report_to_data_folder(self) -> None:
+        previous_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            os.chdir(temp_dir)
+            try:
+                with patch("seo_agent_cli.cli.create_serp_provider", return_value=FileSerpProvider(str(FIXTURES / "duckduckgo_search_results.html"))):
+                    with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                        exit_code = main(
+                            [
+                                "search",
+                                "--query",
+                                "купить машину украина",
+                                "--top",
+                                "3",
+                                "--format",
+                                "json",
+                            ]
+                        )
+
+                self.assertEqual(exit_code, 0)
+                created = list((Path(temp_dir) / "data").glob("auto-ria_search_*.json"))
+                self.assertEqual(len(created), 1)
+                payload = json.loads(created[0].read_text(encoding="utf-8"))
+                self.assertEqual(payload["query"], "купить машину украина")
+            finally:
+                os.chdir(previous_cwd)
 
 
 if __name__ == "__main__":

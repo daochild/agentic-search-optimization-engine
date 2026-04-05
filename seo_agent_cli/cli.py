@@ -6,7 +6,7 @@ import sys
 from .analyzer import SeoAnalysisService
 from .crawler import FetchError
 from .llm import LlmError
-from .reporters import render_analysis, render_search_result, write_output
+from .reporters import default_analysis_output_path, default_search_output_path, render_analysis, render_search_result, write_output
 from .search import SearchService
 from .serp import SerpError, create_serp_provider
 
@@ -96,7 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve_parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind the API server to.")
     serve_parser.add_argument("--port", type=int, default=8000, help="Port for the API server.")
-    serve_parser.add_argument("--artifacts-dir", default=".seo-agent", help="Directory for job metadata and exported artifacts.")
+    serve_parser.add_argument("--artifacts-dir", default="data", help="Directory for job metadata and exported artifacts.")
 
     return parser
 
@@ -159,8 +159,9 @@ def run_analyze(args: argparse.Namespace) -> int:
         return 1
 
     rendered = render_analysis(result, output_format=args.format)
+    output_path = args.output or default_analysis_output_path(result, output_format=args.format)
     emit_output(rendered)
-    write_output(rendered, args.output)
+    write_output(rendered, output_path)
     return 0
 
 
@@ -184,8 +185,9 @@ def run_search(args: argparse.Namespace) -> int:
         return 1
 
     rendered = render_search_result(result, output_format=args.format)
+    output_path = args.output or default_search_output_path(result, output_format=args.format)
     emit_output(rendered)
-    write_output(rendered, args.output)
+    write_output(rendered, output_path)
     return 0
 
 
