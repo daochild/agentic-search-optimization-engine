@@ -26,12 +26,14 @@
 
 ## Next: Phase 3 — LLM layer
 
-- [ ] Add provider abstraction for LLM calls
-- [ ] Summarize niche hypotheses using evidence blocks
-- [ ] Score keyword opportunities using structured prompts
-- [ ] Add content-gap explanations
-- [ ] Generate page recommendations per keyword cluster
-- [ ] Produce content brief draft from cluster bundle
+- [x] Add provider abstraction for LLM calls
+- [x] Summarize niche hypotheses using evidence blocks
+- [x] Score keyword opportunities using structured prompts
+- [x] Add content-gap explanations
+- [x] Generate page recommendations per keyword cluster
+- [x] Produce content brief draft from cluster bundle
+- [x] Add external LLM provider integration
+- [x] Add prompt/version management for enrichment logic
 
 ## Next: Phase 4 — production backend
 
@@ -44,7 +46,7 @@
 
 ## Quality / engineering
 
-- [ ] Add more parser edge-case tests
+- [x] Add more parser edge-case tests
 - [ ] Add tests for malformed HTML
 - [ ] Add tests for empty title / description cases
 - [x] Add tests for `--serp-file`

@@ -16,6 +16,7 @@ from .heuristics import (
     classify_page_type,
     infer_niche_hypotheses,
 )
+from .llm import DEFAULT_OLLAMA_TIMEOUT, LlmError, build_cluster_bundles, create_llm_provider
 from .models import AnalysisResult, CompetitorAnalysis, PageSeoData
 
 
@@ -35,6 +36,11 @@ class SeoAnalysisService:
         search_engine: str | None = None,
         crawl_site: bool = False,
         page_limit: int = 1,
+        llm_provider_name: str = "local",
+        llm_model: str | None = None,
+        llm_host: str | None = None,
+        llm_timeout: int | None = None,
+        brief_audience: str = "marketing team",
         max_competitors: int = 5,
         max_core_terms: int = 25,
         timeout: int = 10,
@@ -95,6 +101,40 @@ class SeoAnalysisService:
             warnings.append("No competitor sources were provided. SERP auto-discovery is not enabled in the offline MVP.")
         niche_hypotheses = infer_niche_hypotheses(target_page.keyword_scores)
         seo_core = build_keyword_opportunities(target_page, [item.page for item in competitor_analyses], max_terms=max_core_terms)
+        cluster_bundles = build_cluster_bundles(seo_core)
+        effective_llm_timeout = llm_timeout or (DEFAULT_OLLAMA_TIMEOUT if llm_provider_name == "ollama" else timeout)
+        try:
+            llm_provider = create_llm_provider(
+                llm_provider_name,
+                host=llm_host,
+                model=llm_model,
+                timeout=effective_llm_timeout,
+            )
+            niche_summary = llm_provider.summarize_niche(niche_hypotheses, target_page)
+            opportunity_scores = llm_provider.score_opportunities(seo_core)
+            gap_explanations = llm_provider.explain_gaps(competitor_analyses)
+            page_recommendations = llm_provider.recommend_pages(cluster_bundles)
+            content_brief = llm_provider.draft_content_brief(
+                cluster_bundles,
+                audience=brief_audience,
+                target=target_page,
+                query=query,
+            )
+        except LlmError as exc:
+            if llm_provider_name != "ollama":
+                raise
+            warnings.append(f"Ollama enrichment failed; falling back to local provider. {exc}")
+            llm_provider = create_llm_provider("local")
+            niche_summary = llm_provider.summarize_niche(niche_hypotheses, target_page)
+            opportunity_scores = llm_provider.score_opportunities(seo_core)
+            gap_explanations = llm_provider.explain_gaps(competitor_analyses)
+            page_recommendations = llm_provider.recommend_pages(cluster_bundles)
+            content_brief = llm_provider.draft_content_brief(
+                cluster_bundles,
+                audience=brief_audience,
+                target=target_page,
+                query=query,
+            )
 
         return AnalysisResult(
             target_url=target_page.resolved_url,
@@ -107,6 +147,12 @@ class SeoAnalysisService:
             query=query,
             search_result=search_result,
             crawled_pages=crawled_pages,
+            niche_summary=niche_summary,
+            opportunity_scores=opportunity_scores,
+            gap_explanations=gap_explanations,
+            page_recommendations=page_recommendations,
+            cluster_bundles=cluster_bundles,
+            content_brief=content_brief,
             warnings=warnings + target_page.warnings,
         )
 

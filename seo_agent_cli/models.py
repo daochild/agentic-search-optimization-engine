@@ -12,6 +12,13 @@ class NicheHypothesis:
 
 
 @dataclass(slots=True)
+class NicheEvidenceSummary:
+    summary: str
+    confidence_band: str
+    supporting_evidence: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
 class PageSeoData:
     source: str
     resolved_url: str
@@ -53,6 +60,51 @@ class KeywordOpportunity:
     competitor_score: float
     supporting_terms: list[str]
     rationale: str
+
+
+@dataclass(slots=True)
+class OpportunityScore:
+    term: str
+    score: float
+    label: str
+    explanation: str
+
+
+@dataclass(slots=True)
+class ContentGapExplanation:
+    competitor_url: str
+    page_type: str
+    missing_terms: list[str] = field(default_factory=list)
+    explanation: str = ""
+
+
+@dataclass(slots=True)
+class PageRecommendation:
+    cluster: str
+    recommended_page_type: str
+    primary_intent: str
+    target_terms: list[str] = field(default_factory=list)
+    rationale: str = ""
+
+
+@dataclass(slots=True)
+class ClusterBundle:
+    cluster: str
+    terms: list[str] = field(default_factory=list)
+    primary_intent: str = "mixed"
+    recommended_page_type: str = "landing"
+
+
+@dataclass(slots=True)
+class ContentBriefDraft:
+    title: str
+    audience: str
+    search_intent: str
+    primary_keywords: list[str] = field(default_factory=list)
+    supporting_keywords: list[str] = field(default_factory=list)
+    sections: list[str] = field(default_factory=list)
+    internal_link_ideas: list[str] = field(default_factory=list)
+    call_to_action: str = ""
 
 
 @dataclass(slots=True)
@@ -100,6 +152,12 @@ class AnalysisResult:
     query: str | None = None
     search_result: SearchResult | None = None
     crawled_pages: list[PageSeoData] = field(default_factory=list)
+    niche_summary: NicheEvidenceSummary | None = None
+    opportunity_scores: list[OpportunityScore] = field(default_factory=list)
+    gap_explanations: list[ContentGapExplanation] = field(default_factory=list)
+    page_recommendations: list[PageRecommendation] = field(default_factory=list)
+    cluster_bundles: list[ClusterBundle] = field(default_factory=list)
+    content_brief: ContentBriefDraft | None = None
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:

@@ -25,6 +25,9 @@ class AnalyzerTests(unittest.TestCase):
         self.assertTrue(any(item.source == "competitor_gap" for item in result.seo_core))
         self.assertTrue(any("keyword gap analysis" in item.term for item in result.seo_core))
         self.assertIn("Digital marketing and SEO", [item.name for item in result.niche_hypotheses])
+        self.assertIsNotNone(result.niche_summary)
+        self.assertTrue(result.opportunity_scores)
+        self.assertIsNotNone(result.content_brief)
 
     def test_query_driven_analyze_uses_serp_shortlist_and_crawl(self) -> None:
         serp_fixture = FIXTURES / "local_query_results.html"

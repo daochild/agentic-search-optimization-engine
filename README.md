@@ -2,7 +2,7 @@
 
 Python CLI-приложение для базового SEO-анализа целевого сайта, сравнения с конкурентами и генерации SEO-ядра.
 
-Текущий статус: **Phase 2 CLI MVP, runnable, offline-friendly**.
+Текущий статус: **Phase 3 CLI MVP, runnable, offline-friendly**.
 
 ## Что уже реализовано
 
@@ -19,13 +19,19 @@ Python CLI-приложение для базового SEO-анализа це�
 - сохранение до 10 SERP результатов и выбор primary top-5 shortlist
 - page type classification для target / SERP / competitors
 - bounded crawl mode для target site с `--page-limit`
+- LLM provider abstraction
+- local heuristic enrichment provider по умолчанию
+- Ollama provider for external local or cloud LLM inference
+- task-aware prompt versioning (`phase3-v3/*`) for structured enrichment
+- automatic Ollama retry on invalid/truncated JSON responses
+- niche summary, opportunity scoring и content-gap explanations
+- page recommendations и content brief draft
 - вывод в `text` и `json`
 - загрузка списка конкурентов из JSON через `--serp-file`
 
 ## Что пока не реализовано
 
 - реальный SERP crawling из Google / Perplexity API
-- LLM-based semantic scoring
 - кластеризация на уровне всего сайта
 - экспорт в CSV / Google Sheets / database
 - async crawling и очередь задач
@@ -48,6 +54,7 @@ agentic-search-optimization-engine/
 │   ├── crawler.py
 │   ├── extractors.py
 │   ├── heuristics.py
+│   ├── llm.py
 │   ├── models.py
 │   ├── reporters.py
 │   ├── search.py
@@ -56,7 +63,9 @@ agentic-search-optimization-engine/
 	├── fixtures/
 	├── test_analyzer.py
 	├── test_cli.py
-	└── test_extractors.py
+  ├── test_extractors.py
+  ├── test_llm.py
+  └── test_search.py
 ```
 
 ## Требования
@@ -73,6 +82,8 @@ cd /c/dev/agentic-search-optimization-engine
 python -m unittest discover -s tests -v
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --max-core 10 --format text
 python main.py search --query "купить машину украина" --top 5 --format text
+python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider local --brief-audience "SEO manager" --max-core 8 --format text
+python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider ollama --llm-model deepseek-v3.2:cloud --llm-timeout 90 --brief-audience "SEO manager" --max-core 8 --format json
 ```
 
 ## Примеры использования
@@ -178,6 +189,78 @@ python main.py analyze \
 
 Этот режим берёт seed page и анализирует ограниченное число внутренних ссылок.
 
+### 8. Phase 3 enrichment с локальным LLM provider
+
+```bash
+python main.py analyze \
+  --site tests/fixtures/target_site.html \
+  --competitor tests/fixtures/competitor_agency.html \
+  --competitor tests/fixtures/competitor_content.html \
+  --llm-provider local \
+  --brief-audience "SEO manager" \
+  --max-core 8 \
+  --format text
+```
+
+Если enrichment временно не нужен:
+
+```bash
+python main.py analyze \
+  --site tests/fixtures/target_site.html \
+  --competitor tests/fixtures/competitor_agency.html \
+  --llm-provider none \
+  --format json
+```
+
+### 9. Phase 3 enrichment через Ollama
+
+Если у тебя доступен Ollama-compatible endpoint:
+
+```bash
+python main.py analyze \
+  --site tests/fixtures/target_site.html \
+  --competitor tests/fixtures/competitor_agency.html \
+  --competitor tests/fixtures/competitor_content.html \
+  --llm-provider ollama \
+  --llm-model deepseek-v3.2:cloud \
+  --llm-host http://127.0.0.1:11434 \
+  --llm-timeout 90 \
+  --brief-audience "SEO manager" \
+  --max-core 8 \
+  --format text
+```
+
+### 10. Реальный smoke test для `deepseek-v3.2:cloud`
+
+```bash
+python main.py analyze \
+  --site tests/fixtures/target_site.html \
+  --competitor tests/fixtures/competitor_agency.html \
+  --competitor tests/fixtures/competitor_content.html \
+  --llm-provider ollama \
+  --llm-model deepseek-v3.2:cloud \
+  --llm-host http://127.0.0.1:11434 \
+  --llm-timeout 90 \
+  --brief-audience "SEO manager" \
+  --max-core 8 \
+  --format json
+```
+
+Примечания:
+
+- если Ollama недоступен, приложение автоматически откатится на `local` enrichment и добавит warning;
+- по умолчанию модель для Ollama: `deepseek-v3.2:cloud`;
+- для cloud/remote Ollama-compatible моделей можно отдельно увеличить `--llm-timeout` без изменения основного HTTP timeout для страниц;
+- для `deepseek-v3.2:cloud` запросы отправляются с `think=false`, task-aware prompt versions (`phase3-v3/*`) и automatic retry при invalid/truncated JSON;
+- также поддерживаются переменные окружения `OLLAMA_HOST` и `OLLAMA_MODEL`.
+
+Реально проверенный smoke test на этой машине (2026-04-05):
+
+- endpoint `http://127.0.0.1:11434` доступен;
+- модель `deepseek-v3.2:cloud` установлена;
+- команда выше успешно вернула structured Phase 3 output без fallback warnings;
+- в live output были подтверждены `niche_summary`, `opportunity_scores`, `gap_explanations`, `page_recommendations` и `content_brief`.
+
 Файл `serp_results.json` должен содержать массив строк или объектов с полем `url`, `domain` или `source`.
 
 Пример:
@@ -199,6 +282,12 @@ CLI возвращает:
 - `search_result` — SERP context и preserved/primary results при `--query`
 - `competitors` — анализ пересечений и gaps по конкурентам
 - `crawled_pages` — дополнительные страницы target site при `--crawl-site`
+- `niche_summary` — краткое резюме ниши и evidence band
+- `opportunity_scores` — score/label/explanation по возможностям
+- `gap_explanations` — объяснения content gaps по конкурентам
+- `page_recommendations` — рекомендации по типу страницы и кластеру
+- `cluster_bundles` — сгруппированные кластеры термов
+- `content_brief` — draft брифа для контента
 - `seo_core` — итоговое SEO-ядро с полями:
   - `term`
   - `cluster`
@@ -213,13 +302,14 @@ CLI возвращает:
 
 ## Текущее позиционирование MVP
 
-Это **эвристический CLI-агент**, а не финальный production SEO engine. Он полезен для:
+Это **эвристический CLI-агент с локальным Phase 3 enrichment**, а не финальный production SEO engine. Он полезен для:
 
 - прототипирования пайплайна
 - проверки формата результата
 - быстрой локальной проверки HTML-страниц
 - query-driven competitor discovery
-- подготовки к следующему этапу: richer SERP APIs + LLM + persistence
+- черновой генерации priorities, page recommendations и content briefs
+- подготовки к следующему этапу: richer SERP APIs + external LLM + persistence
 
 ## Следующие шаги
 

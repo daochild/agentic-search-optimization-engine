@@ -40,6 +40,9 @@ def render_text(result: AnalysisResult) -> str:
     for hypothesis in result.niche_hypotheses:
         evidence = ", ".join(hypothesis.evidence) if hypothesis.evidence else "n/a"
         lines.append(f"- {hypothesis.name} (confidence {hypothesis.confidence:.2f}) | evidence: {evidence}")
+    if result.niche_summary:
+        lines.append(f"- Summary: {result.niche_summary.summary}")
+        lines.append(f"- Confidence band: {result.niche_summary.confidence_band}")
     lines.append("")
 
     lines.append("Target page signals:")
@@ -83,12 +86,46 @@ def render_text(result: AnalysisResult) -> str:
     lines.append("SEO core recommendations:")
     for item in result.seo_core:
         support = ", ".join(item.supporting_terms) if item.supporting_terms else "-"
+        score_suffix = ""
+        matched_score = next((score for score in result.opportunity_scores if score.term == item.term), None)
+        if matched_score:
+            score_suffix = f" | llm_score={matched_score.score:.1f} ({matched_score.label})"
         lines.append(
             f"- {item.term} | cluster={item.cluster} | intent={item.intent} | priority={item.priority} | "
-            f"source={item.source} | competitors={item.competitor_count} | support={support}"
+            f"source={item.source} | competitors={item.competitor_count} | support={support}{score_suffix}"
         )
     if not result.seo_core:
         lines.append("- No keyword opportunities were generated. Provide competitor inputs to surface more gaps.")
+
+    if result.gap_explanations:
+        lines.append("")
+        lines.append("Content gap explanations:")
+        for item in result.gap_explanations:
+            lines.append(f"- {item.competitor_url} [{item.page_type}] -> {item.explanation}")
+
+    if result.page_recommendations:
+        lines.append("")
+        lines.append("Page recommendations:")
+        for item in result.page_recommendations:
+            lines.append(
+                f"- cluster={item.cluster} | page_type={item.recommended_page_type} | intent={item.primary_intent} | "
+                f"terms={', '.join(item.target_terms[:4])}"
+            )
+
+    if result.content_brief:
+        lines.append("")
+        lines.append("Content brief draft:")
+        lines.append(f"- Title: {result.content_brief.title}")
+        lines.append(f"- Audience: {result.content_brief.audience}")
+        lines.append(f"- Search intent: {result.content_brief.search_intent}")
+        lines.append(f"- Primary keywords: {', '.join(result.content_brief.primary_keywords) or 'n/a'}")
+        lines.append(f"- Supporting keywords: {', '.join(result.content_brief.supporting_keywords[:8]) or 'n/a'}")
+        for section in result.content_brief.sections:
+            lines.append(f"  section: {section}")
+        for idea in result.content_brief.internal_link_ideas:
+            lines.append(f"  internal_link: {idea}")
+        if result.content_brief.call_to_action:
+            lines.append(f"- CTA: {result.content_brief.call_to_action}")
 
     if result.crawled_pages:
         lines.append("")

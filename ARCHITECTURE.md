@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Текущий проект реализован как Python CLI Phase 2 MVP с офлайн-дружественным пайплайном. Архитектура построена так, чтобы легко эволюционировать в API + worker model.
+Текущий проект реализован как Python CLI Phase 3 MVP с офлайн-дружественным пайплайном. Архитектура построена так, чтобы легко эволюционировать в API + worker model.
 
 ## 2. Current architecture layers
 
@@ -78,6 +78,24 @@
 - page type classification;
 - crawl summary insights.
 
+### 2.5.1 LLM enrichment layer
+
+Файл: [`seo_agent_cli/llm.py`](seo_agent_cli/llm.py)
+
+Ответственность:
+
+- provider abstraction for enrichment;
+- deterministic local heuristic provider by default;
+- optional Ollama-backed external local provider;
+- task-aware prompt registry and prompt versioning for each enrichment task;
+- invalid/truncated JSON retry with stricter repair instructions;
+- dedicated LLM timeout override for slower cloud-backed Ollama models;
+- niche evidence summarization;
+- opportunity scoring;
+- content-gap explanations;
+- page recommendations;
+- content brief drafting.
+
 ### 2.6 Presentation layer
 
 Файл: [`seo_agent_cli/reporters.py`](seo_agent_cli/reporters.py)
@@ -105,6 +123,7 @@ CLI input
   -> cli.py
   -> search.py / serp.py (optional query mode)
   -> analyzer.py
+  -> llm.py (optional/local enrichment)
   -> crawler.py
   -> extractors.py
   -> heuristics.py
@@ -151,17 +170,26 @@ Root object:
 - `search_result`
 - `competitors[]`
 - `crawled_pages[]`
+- `niche_summary`
+- `opportunity_scores[]`
+- `gap_explanations[]`
+- `page_recommendations[]`
+- `cluster_bundles[]`
+- `content_brief`
 - `seo_core[]`
 - `insights[]`
 - `warnings[]`
 
-## 5. Current Phase 2 behavior
+## 5. Current Phase 3 behavior
 
 - `search` mode can work directly from a keyword phrase like `купить машину украина`;
 - `analyze` mode can use `--query` to auto-discover competitors from SERP;
 - SERP keeps up to 10 raw results and derives a primary shortlist of up to 5;
 - target analysis can optionally crawl a bounded set of internal links;
 - reports expose page types for target, SERP entries, and competitors.
+- local LLM-style enrichment adds scoring, summaries, recommendations, and draft briefs.
+- Ollama can be used as an external local model endpoint with fallback to `local` enrichment.
+- DeepSeek via Ollama is currently exercised with `think=false`, structured JSON contracts, and one automatic repair retry.
 
 ## 6. Planned target architecture
 
@@ -197,6 +225,8 @@ Root object:
 - scores content gaps;
 - refines intent and priority;
 - generates actionable recommendations.
+
+Статус: **MVP version partially implemented through `llm.py` with local heuristic provider**.
 
 ### `KeywordCoreBuilder`
 
@@ -250,14 +280,14 @@ CLI / REST API
 
 - crawl mode ограничен небольшим bounded sample, а не полным сайтом;
 - нет real-time search volume;
-- нет LLM scoring;
+- external provider support currently includes Ollama; other hosted LLM providers are not connected yet;
 - нет distributed crawling;
 - SERP provider сейчас ограничен DuckDuckGo HTML / file fixtures, без production-grade API.
 
 ## 9. Extension path
 
-1. добавить `serp.py` с адаптером к SERP provider;
-2. добавить `llm.py` и структурированный scoring;
+1. подключить external LLM provider alongside local heuristic provider;
+2. добавить richer SERP provider/API;
 3. перейти на `FastAPI` для server mode;
 4. добавить persistence layer;
 5. добавить scheduled jobs and exports.

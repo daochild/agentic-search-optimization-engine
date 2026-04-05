@@ -5,6 +5,7 @@ import sys
 
 from .analyzer import SeoAnalysisService
 from .crawler import FetchError
+from .llm import LlmError
 from .reporters import render_analysis, render_search_result, write_output
 from .search import SearchService
 from .serp import SerpError, create_serp_provider
@@ -47,6 +48,16 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument("--search-engine", help="Optional search engine hint, e.g. google, duckduckgo.")
     analyze_parser.add_argument("--crawl-site", action="store_true", help="Analyze a bounded sample of internal links from the target page.")
     analyze_parser.add_argument("--page-limit", type=int, default=1, help="Maximum number of target pages to inspect including the seed page.")
+    analyze_parser.add_argument(
+        "--llm-provider",
+        default="local",
+        choices=("local", "none", "ollama"),
+        help="Phase 3 enrichment provider. 'local' is deterministic and offline-friendly; 'ollama' supports Ollama-compatible local or cloud inference.",
+    )
+    analyze_parser.add_argument("--llm-model", help="Model name for external LLM providers such as Ollama. Defaults to deepseek-v3.2:cloud.")
+    analyze_parser.add_argument("--llm-host", help="Base URL for an Ollama-compatible endpoint, e.g. http://127.0.0.1:11434.")
+    analyze_parser.add_argument("--llm-timeout", type=int, help="Optional timeout in seconds for external LLM calls. Defaults to 45s for Ollama.")
+    analyze_parser.add_argument("--brief-audience", default="marketing team", help="Audience description for the generated content brief.")
     analyze_parser.add_argument("--max-competitors", type=int, default=5, help="Maximum number of competitors to analyze (1-10).")
     analyze_parser.add_argument("--max-core", type=int, default=20, help="Maximum number of SEO-core opportunities to return.")
     analyze_parser.add_argument("--timeout", type=int, default=10, help="HTTP timeout in seconds for remote sources.")
@@ -121,11 +132,16 @@ def run_analyze(args: argparse.Namespace) -> int:
             search_engine=args.search_engine,
             crawl_site=args.crawl_site,
             page_limit=args.page_limit,
+            llm_provider_name=args.llm_provider,
+            llm_model=args.llm_model,
+            llm_host=args.llm_host,
+            llm_timeout=args.llm_timeout,
+            brief_audience=args.brief_audience,
             max_competitors=args.max_competitors,
             max_core_terms=args.max_core,
             timeout=args.timeout,
         )
-    except (FetchError, OSError, ValueError) as exc:
+    except (FetchError, OSError, ValueError, LlmError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
