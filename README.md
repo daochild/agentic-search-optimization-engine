@@ -7,11 +7,13 @@ Python CLI-приложение для базового SEO-анализа це�
 ## Что уже реализовано
 
 - CLI-команда `analyze`
+- CLI-команда `search`
 - анализ локального HTML-файла, URL или домена
 - эвристическое определение ниши по SEO-сигналам страницы
 - извлечение title, meta description, headings, links, keywords
 - сравнение целевой страницы с конкурентами
 - генерация SEO-core / keyword opportunities
+- прямой поиск по ключевой фразе через SERP provider
 - вывод в `text` и `json`
 - загрузка списка конкурентов из JSON через `--serp-file`
 
@@ -42,7 +44,9 @@ agentic-search-optimization-engine/
 │   ├── extractors.py
 │   ├── heuristics.py
 │   ├── models.py
-│   └── reporters.py
+│   ├── reporters.py
+│   ├── search.py
+│   └── serp.py
 └── tests/
 	├── fixtures/
 	├── test_analyzer.py
@@ -63,6 +67,7 @@ agentic-search-optimization-engine/
 cd /c/dev/agentic-search-optimization-engine
 python -m unittest discover -s tests -v
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --max-core 10 --format text
+python main.py search --query "купить машину украина" --top 5 --format text
 ```
 
 ## Примеры использования
@@ -94,6 +99,47 @@ python main.py analyze \
   --serp-file tests/fixtures/serp_results.json \
   --max-competitors 5 \
   --max-core 15
+```
+
+### 4. Прямой поиск по ключевой фразе
+
+Пример:
+
+```bash
+python main.py search \
+  --query "купить машину украина" \
+  --top 5 \
+  --format text
+```
+
+JSON-режим:
+
+```bash
+python main.py search \
+  --query "купить машину украина" \
+  --top 5 \
+  --format json
+```
+
+Если нужен дополнительный анализ найденных страниц:
+
+```bash
+python main.py search \
+  --query "купить машину украина" \
+  --top 5 \
+  --analyze-pages \
+  --format text
+```
+
+### 5. Offline test mode для поиска
+
+```bash
+python main.py search \
+  --query "купить машину украина" \
+  --provider file \
+  --serp-source tests/fixtures/duckduckgo_search_results.html \
+  --top 3 \
+  --format text
 ```
 
 Файл `serp_results.json` должен содержать массив строк или объектов с полем `url`, `domain` или `source`.

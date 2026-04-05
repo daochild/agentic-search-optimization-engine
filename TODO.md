@@ -12,11 +12,12 @@
 - [x] Add JSON and text output
 - [x] Add fixture-based unit tests
 - [x] Add project documentation
+- [x] Add direct keyword phrase search mode
 
 ## Next: Phase 2 — smarter acquisition
 
-- [ ] Add `serp.py` adapter interface
-- [ ] Integrate one SERP provider
+- [x] Add `serp.py` adapter interface
+- [x] Integrate one SERP provider
 - [ ] Support `geo`, `language`, `device`, `search_engine`
 - [ ] Collect top 5 primary competitors
 - [ ] Preserve up to 10 diverse SERP results when intent differs
@@ -46,7 +47,8 @@
 - [ ] Add more parser edge-case tests
 - [ ] Add tests for malformed HTML
 - [ ] Add tests for empty title / description cases
-- [ ] Add tests for `--serp-file`
+- [x] Add tests for `--serp-file`
+- [x] Add tests for direct keyword search mode
 - [ ] Add tests for remote HTTP source handling
 - [ ] Add lint / format configuration
 - [ ] Add CI workflow

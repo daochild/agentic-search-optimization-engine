@@ -5,7 +5,9 @@ import sys
 
 from .analyzer import SeoAnalysisService
 from .crawler import FetchError
-from .reporters import render_analysis, write_output
+from .reporters import render_analysis, render_search_result, write_output
+from .search import SearchService
+from .serp import SerpError, create_serp_provider
 
 
 
@@ -37,6 +39,28 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
     analyze_parser.add_argument("--output", help="Optional file path to write the report to.")
 
+    search_parser = subparsers.add_parser(
+        "search",
+        help="Search directly by keyword phrase, for example: 'купить машину украина'.",
+    )
+    search_parser.add_argument("--query", required=True, help="Keyword phrase to search for.")
+    search_parser.add_argument("--top", type=int, default=5, help="Maximum number of SERP results to return (1-10).")
+    search_parser.add_argument(
+        "--provider",
+        default="duckduckgo",
+        choices=("duckduckgo", "file"),
+        help="SERP provider to use. 'file' is useful for offline tests.",
+    )
+    search_parser.add_argument("--serp-source", help="Fixture HTML path for the file-based SERP provider.")
+    search_parser.add_argument(
+        "--analyze-pages",
+        action="store_true",
+        help="Fetch and analyze the returned SERP landing pages for top keywords.",
+    )
+    search_parser.add_argument("--timeout", type=int, default=10, help="HTTP timeout in seconds for remote sources.")
+    search_parser.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+    search_parser.add_argument("--output", help="Optional file path to write the report to.")
+
     return parser
 
 
@@ -51,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.max_core < 1 or args.max_core > 100:
             parser.error("--max-core must be between 1 and 100")
         return run_analyze(args)
+
+    if args.command == "search":
+        if args.top < 1 or args.top > 10:
+            parser.error("--top must be between 1 and 10")
+        return run_search(args)
 
     parser.error(f"Unknown command: {args.command}")
 
@@ -72,7 +101,35 @@ def run_analyze(args: argparse.Namespace) -> int:
         return 1
 
     rendered = render_analysis(result, output_format=args.format)
-    print(rendered)
+    emit_output(rendered)
     write_output(rendered, args.output)
     return 0
+
+
+def run_search(args: argparse.Namespace) -> int:
+    try:
+        provider = create_serp_provider(args.provider, source=args.serp_source)
+        service = SearchService(provider=provider)
+        result = service.search(
+            query=args.query,
+            limit=args.top,
+            analyze_pages=args.analyze_pages,
+            timeout=args.timeout,
+        )
+    except (SerpError, FetchError, OSError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    rendered = render_search_result(result, output_format=args.format)
+    emit_output(rendered)
+    write_output(rendered, args.output)
+    return 0
+
+
+def emit_output(content: str) -> None:
+    try:
+        print(content)
+    except UnicodeEncodeError:
+        sys.stdout.buffer.write(content.encode("utf-8", errors="replace") + b"\n")
+
 

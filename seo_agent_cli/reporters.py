@@ -5,7 +5,7 @@ from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from typing import Any
 
-from .models import AnalysisResult
+from .models import AnalysisResult, SearchResult
 
 
 
@@ -13,6 +13,12 @@ def render_analysis(result: AnalysisResult, output_format: str = "text") -> str:
     if output_format == "json":
         return json.dumps(to_builtin(result), ensure_ascii=False, indent=2)
     return render_text(result)
+
+
+def render_search_result(result: SearchResult, output_format: str = "text") -> str:
+    if output_format == "json":
+        return json.dumps(to_builtin(result), ensure_ascii=False, indent=2)
+    return render_search_text(result)
 
 
 
@@ -70,6 +76,37 @@ def render_text(result: AnalysisResult) -> str:
         )
     if not result.seo_core:
         lines.append("- No keyword opportunities were generated. Provide competitor inputs to surface more gaps.")
+
+    if result.warnings:
+        lines.append("")
+        lines.append("Warnings:")
+        for warning in result.warnings:
+            lines.append(f"- {warning}")
+
+    return "\n".join(lines)
+
+
+def render_search_text(result: SearchResult) -> str:
+    lines: list[str] = []
+    lines.append(f"Search query: {result.query}")
+    lines.append(f"Provider: {result.provider}")
+    lines.append(f"Generated at: {result.generated_at}")
+    lines.append("")
+    lines.append(f"Results found: {len(result.results)}")
+
+    for entry in result.results:
+        lines.append(f"{entry.position}. {entry.title}")
+        lines.append(f"   URL: {entry.url}")
+        if entry.snippet:
+            lines.append(f"   Snippet: {entry.snippet}")
+
+    if result.analyzed_pages:
+        lines.append("")
+        lines.append("Analyzed result pages:")
+        for page in result.analyzed_pages:
+            lines.append(f"- {page.resolved_url}")
+            lines.append(f"  Title: {page.title or '[missing]'}")
+            lines.append(f"  Top keywords: {format_keywords(page.top_keywords[:8])}")
 
     if result.warnings:
         lines.append("")

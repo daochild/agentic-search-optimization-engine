@@ -55,6 +55,28 @@ class KeywordOpportunity:
 
 
 @dataclass(slots=True)
+class SerpEntry:
+    position: int
+    title: str
+    url: str
+    display_url: str
+    snippet: str
+
+
+@dataclass(slots=True)
+class SearchResult:
+    query: str
+    provider: str
+    generated_at: str
+    results: list[SerpEntry]
+    analyzed_pages: list[PageSeoData] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(slots=True)
 class AnalysisResult:
     target_url: str
     generated_at: str

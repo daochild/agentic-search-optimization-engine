@@ -1,0 +1,64 @@
+from pathlib import Path
+import json
+import unittest
+from unittest.mock import patch
+
+from seo_agent_cli.cli import main
+from seo_agent_cli.search import SearchService
+from seo_agent_cli.serp import FileSerpProvider, parse_duckduckgo_html
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+class SearchTests(unittest.TestCase):
+    def test_parses_duckduckgo_html_results(self) -> None:
+        html = (FIXTURES / "duckduckgo_search_results.html").read_text(encoding="utf-8")
+        results = parse_duckduckgo_html(html, limit=3)
+
+        self.assertEqual(len(results), 3)
+        self.assertEqual(results[0].position, 1)
+        self.assertIn("AUTO.RIA", results[0].title)
+        self.assertEqual(results[0].url, "https://auto.ria.com/uk/car/used/")
+        self.assertIn("Продажа автомобилей", results[0].snippet)
+
+    def test_search_service_uses_file_provider(self) -> None:
+        service = SearchService(provider=FileSerpProvider(str(FIXTURES / "duckduckgo_search_results.html")))
+        result = service.search(query="купить машину украина", limit=2)
+
+        self.assertEqual(result.query, "купить машину украина")
+        self.assertEqual(result.provider, "file")
+        self.assertEqual(len(result.results), 2)
+
+    def test_cli_search_json_output(self) -> None:
+        output_path = FIXTURES / "search_report.json"
+        if output_path.exists():
+            output_path.unlink()
+
+        with patch("seo_agent_cli.cli.create_serp_provider", return_value=FileSerpProvider(str(FIXTURES / "duckduckgo_search_results.html"))):
+            exit_code = main(
+                [
+                    "search",
+                    "--query",
+                    "купить машину украина",
+                    "--top",
+                    "3",
+                    "--format",
+                    "json",
+                    "--output",
+                    str(output_path),
+                ]
+            )
+
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(output_path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["query"], "купить машину украина")
+        self.assertEqual(len(payload["results"]), 3)
+        self.assertIn("auto.ria.com", payload["results"][0]["url"])
+
+        output_path.unlink()
+
+
+if __name__ == "__main__":
+    unittest.main()
+
