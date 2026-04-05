@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Текущий проект реализован как Python CLI Phase 3 MVP с офлайн-дружественным пайплайном. Архитектура построена так, чтобы легко эволюционировать в API + worker model.
+Текущий проект реализован как Python Phase 4 backend MVP с CLI, FastAPI server mode, file-backed job queue и офлайн-дружественным пайплайном. Архитектура построена так, чтобы дальше перейти к PostgreSQL/Redis worker model.
 
 ## 2. Current architecture layers
 
@@ -104,7 +104,31 @@
 
 - text rendering;
 - JSON rendering;
+- Markdown / CSV artifact rendering;
 - file output.
+
+### 2.6.1 Job orchestration layer
+
+Файл: [`seo_agent_cli/jobs.py`](seo_agent_cli/jobs.py)
+
+Ответственность:
+
+- file-backed persistence for job metadata;
+- background worker thread and queue;
+- async execution for `analyze` / `search` jobs;
+- artifact generation in `json`, `text`, `markdown`, `csv`;
+- preview/status contract for API clients.
+
+### 2.6.2 API layer
+
+Файл: [`seo_agent_cli/server.py`](seo_agent_cli/server.py)
+
+Ответственность:
+
+- FastAPI app factory;
+- HTTP endpoints for job creation and polling;
+- artifact listing and download;
+- lifecycle integration with `JobManager`.
 
 ### 2.7 Domain model layer
 
@@ -121,6 +145,8 @@
 ```text
 CLI input
   -> cli.py
+  -> server.py (optional API mode)
+  -> jobs.py (optional async job mode)
   -> search.py / serp.py (optional query mode)
   -> analyzer.py
   -> llm.py (optional/local enrichment)
@@ -155,8 +181,15 @@ Optional input:
 - `max_competitors`
 - `max_core`
 - `timeout`
+- `llm_timeout`
 - `format`
 - `output`
+
+API/job-specific input:
+
+- `host`
+- `port`
+- `artifacts_dir`
 
 ### 4.2 Output contract
 
@@ -180,6 +213,19 @@ Root object:
 - `insights[]`
 - `warnings[]`
 
+Job object:
+
+- `job_id`
+- `kind`
+- `status`
+- `created_at`
+- `started_at`
+- `finished_at`
+- `params`
+- `error`
+- `artifacts`
+- `result_preview`
+
 ## 5. Current Phase 3 behavior
 
 - `search` mode can work directly from a keyword phrase like `купить машину украина`;
@@ -190,6 +236,9 @@ Root object:
 - local LLM-style enrichment adds scoring, summaries, recommendations, and draft briefs.
 - Ollama can be used as an external local model endpoint with fallback to `local` enrichment.
 - DeepSeek via Ollama is currently exercised with `think=false`, structured JSON contracts, and one automatic repair retry.
+- FastAPI server mode exposes async `analyze` and `search` jobs.
+- completed jobs persist metadata and artifacts in a file-backed store.
+- each finished job exports `json`, `text`, `markdown`, and `csv` artifacts.
 
 ## 6. Planned target architecture
 
@@ -226,7 +275,7 @@ Root object:
 - refines intent and priority;
 - generates actionable recommendations.
 
-Статус: **MVP version partially implemented through `llm.py` with local heuristic provider**.
+Статус: **Phase 4 backend MVP partially implemented through `server.py` + `jobs.py` with file-backed persistence**.
 
 ### `KeywordCoreBuilder`
 
@@ -264,9 +313,17 @@ CLI / REST API
 
 Причина:
 
-- минимум зависимостей;
-- простой bootstrap;
+- stdlib-first core analysis logic;
+- минимальный backend stack for API mode;
 - легкий запуск на Windows.
+
+### Decision 4: file-backed Phase 4 persistence first
+
+Причина:
+
+- быстрее перейти от CLI к usable backend;
+- не блокировать Phase 4 на PostgreSQL/Redis инфраструктуре;
+- сохранить детерминированные integration tests для jobs API.
 
 ### Decision 3: offline fixtures for tests
 
@@ -281,14 +338,16 @@ CLI / REST API
 - crawl mode ограничен небольшим bounded sample, а не полным сайтом;
 - нет real-time search volume;
 - external provider support currently includes Ollama; other hosted LLM providers are not connected yet;
+- current Phase 4 persistence is file-backed, not PostgreSQL-backed;
+- current worker model is in-process thread queue, not distributed workers;
 - нет distributed crawling;
 - SERP provider сейчас ограничен DuckDuckGo HTML / file fixtures, без production-grade API.
 
 ## 9. Extension path
 
-1. подключить external LLM provider alongside local heuristic provider;
+1. заменить file-backed persistence на PostgreSQL/Redis;
 2. добавить richer SERP provider/API;
-3. перейти на `FastAPI` для server mode;
-4. добавить persistence layer;
-5. добавить scheduled jobs and exports.
+3. вынести worker queue в отдельный process/runtime;
+4. добавить dashboard и scheduled re-runs;
+5. добавить внешние integrations/export sinks.
 

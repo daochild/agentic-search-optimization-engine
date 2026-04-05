@@ -1,8 +1,8 @@
 # agentic-search-optimization-engine
 
-Python CLI-приложение для базового SEO-анализа целевого сайта, сравнения с конкурентами и генерации SEO-ядра.
+Python CLI + API приложение для базового SEO-анализа целевого сайта, сравнения с конкурентами и генерации SEO-ядра.
 
-Текущий статус: **Phase 3 CLI MVP, runnable, offline-friendly**.
+Текущий статус: **Phase 4 backend MVP: CLI + FastAPI + async jobs + file-backed artifacts**.
 
 ## Что уже реализовано
 
@@ -26,6 +26,10 @@ Python CLI-приложение для базового SEO-анализа це�
 - automatic Ollama retry on invalid/truncated JSON responses
 - niche summary, opportunity scoring и content-gap explanations
 - page recommendations и content brief draft
+- FastAPI server mode (`serve`)
+- async background jobs for `analyze` and `search`
+- file-backed persistence for job metadata and result artifacts
+- export artifacts in `json`, `text`, `markdown`, and `csv`
 - вывод в `text` и `json`
 - загрузка списка конкурентов из JSON через `--serp-file`
 
@@ -33,8 +37,8 @@ Python CLI-приложение для базового SEO-анализа це�
 
 - реальный SERP crawling из Google / Perplexity API
 - кластеризация на уровне всего сайта
-- экспорт в CSV / Google Sheets / database
-- async crawling и очередь задач
+- PostgreSQL / Redis production persistence
+- dashboard и scheduled re-runs
 
 ## Структура проекта
 
@@ -54,10 +58,12 @@ agentic-search-optimization-engine/
 │   ├── crawler.py
 │   ├── extractors.py
 │   ├── heuristics.py
+│   ├── jobs.py
 │   ├── llm.py
 │   ├── models.py
 │   ├── reporters.py
 │   ├── search.py
+│   ├── server.py
 │   └── serp.py
 └── tests/
 	├── fixtures/
@@ -65,13 +71,14 @@ agentic-search-optimization-engine/
 	├── test_cli.py
   ├── test_extractors.py
   ├── test_llm.py
-  └── test_search.py
+  ├── test_search.py
+  └── test_server.py
 ```
 
 ## Требования
 
 - Python `>= 3.14`
-- В текущем MVP внешние зависимости не нужны
+- зависимости backend MVP: `fastapi`, `uvicorn`, `httpx`
 
 ## Быстрый старт
 
@@ -79,11 +86,13 @@ agentic-search-optimization-engine/
 
 ```bash
 cd /c/dev/agentic-search-optimization-engine
+python -m pip install -e .
 python -m unittest discover -s tests -v
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --max-core 10 --format text
 python main.py search --query "купить машину украина" --top 5 --format text
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider local --brief-audience "SEO manager" --max-core 8 --format text
 python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider ollama --llm-model deepseek-v3.2:cloud --llm-timeout 90 --brief-audience "SEO manager" --max-core 8 --format json
+python main.py serve --host 127.0.0.1 --port 8000 --artifacts-dir .seo-agent
 ```
 
 ## Примеры использования
@@ -261,6 +270,69 @@ python main.py analyze \
 - команда выше успешно вернула structured Phase 3 output без fallback warnings;
 - в live output были подтверждены `niche_summary`, `opportunity_scores`, `gap_explanations`, `page_recommendations` и `content_brief`.
 
+### 11. Phase 4 backend server mode
+
+Запуск API-сервера:
+
+```bash
+python main.py serve \
+  --host 127.0.0.1 \
+  --port 8000 \
+  --artifacts-dir .seo-agent
+```
+
+Ключевые endpoints:
+
+- `GET /health`
+- `GET /api/v1/jobs`
+- `POST /api/v1/jobs/analyze`
+- `POST /api/v1/jobs/search`
+- `GET /api/v1/jobs/{job_id}`
+- `GET /api/v1/jobs/{job_id}/result`
+- `GET /api/v1/jobs/{job_id}/artifacts`
+- `GET /api/v1/jobs/{job_id}/artifacts/{artifact_name}`
+
+Пример создания analyze job:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/jobs/analyze" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "target_source": "tests/fixtures/target_site.html",
+    "competitor_sources": ["tests/fixtures/competitor_agency.html"],
+    "llm_provider_name": "none",
+    "max_core_terms": 8
+  }'
+```
+
+Пример создания search job:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/jobs/search" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "купить машину украина",
+    "limit": 2,
+    "preserve_limit": 3,
+    "provider": "file",
+    "serp_source": "tests/fixtures/duckduckgo_search_results.html"
+  }'
+```
+
+Artifacts сохраняются в каталоге, указанном через `--artifacts-dir`, в структуре:
+
+```text
+.seo-agent/
+├── jobs/
+│   └── <job_id>.json
+└── artifacts/
+    └── <job_id>/
+        ├── analyze_result.json
+        ├── analyze_result.txt
+        ├── analyze_result.md
+        └── analyze_result.csv
+```
+
 Файл `serp_results.json` должен содержать массив строк или объектов с полем `url`, `domain` или `source`.
 
 Пример:
@@ -302,14 +374,16 @@ CLI возвращает:
 
 ## Текущее позиционирование MVP
 
-Это **эвристический CLI-агент с локальным Phase 3 enrichment**, а не финальный production SEO engine. Он полезен для:
+Это **Phase 4 backend MVP** с CLI и API, а не финальный production SEO engine. Он полезен для:
 
 - прототипирования пайплайна
 - проверки формата результата
 - быстрой локальной проверки HTML-страниц
 - query-driven competitor discovery
 - черновой генерации priorities, page recommendations и content briefs
-- подготовки к следующему этапу: richer SERP APIs + external LLM + persistence
+- фонового запуска анализов через jobs API
+- экспорта артефактов в несколько форматов
+- подготовки к следующему этапу: PostgreSQL / Redis / dashboard / scheduled jobs
 
 ## Следующие шаги
 

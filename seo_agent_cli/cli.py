@@ -90,6 +90,14 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
     search_parser.add_argument("--output", help="Optional file path to write the report to.")
 
+    serve_parser = subparsers.add_parser(
+        "serve",
+        help="Run the Phase 4 FastAPI backend with async jobs and artifact exports.",
+    )
+    serve_parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind the API server to.")
+    serve_parser.add_argument("--port", type=int, default=8000, help="Port for the API server.")
+    serve_parser.add_argument("--artifacts-dir", default=".seo-agent", help="Directory for job metadata and exported artifacts.")
+
     return parser
 
 
@@ -111,6 +119,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.top < 1 or args.top > 10:
             parser.error("--top must be between 1 and 10")
         return run_search(args)
+
+    if args.command == "serve":
+        if args.port < 1 or args.port > 65535:
+            parser.error("--port must be between 1 and 65535")
+        return run_server(args)
 
     parser.error(f"Unknown command: {args.command}")
 
@@ -173,6 +186,21 @@ def run_search(args: argparse.Namespace) -> int:
     rendered = render_search_result(result, output_format=args.format)
     emit_output(rendered)
     write_output(rendered, args.output)
+    return 0
+
+
+def run_server(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+    except ImportError as exc:
+        print("Error: FastAPI server dependencies are not installed. Install project dependencies first.", file=sys.stderr)
+        return 1
+
+    from .jobs import JobManager
+    from .server import create_app
+
+    app = create_app(JobManager.default(args.artifacts_dir))
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
 

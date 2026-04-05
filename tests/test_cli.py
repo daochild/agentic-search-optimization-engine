@@ -28,6 +28,25 @@ class CliTests(unittest.TestCase):
         self.assertEqual(args.llm_provider, "ollama")
         self.assertEqual(args.llm_timeout, 90)
 
+    def test_cli_parser_accepts_serve_mode(self) -> None:
+        parser = build_parser()
+        args = parser.parse_args(
+            [
+                "serve",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "9000",
+                "--artifacts-dir",
+                "phase4-artifacts",
+            ]
+        )
+
+        self.assertEqual(args.command, "serve")
+        self.assertEqual(args.host, "0.0.0.0")
+        self.assertEqual(args.port, 9000)
+        self.assertEqual(args.artifacts_dir, "phase4-artifacts")
+
     def test_cli_json_output(self) -> None:
         output_path = FIXTURES / "report.json"
         if output_path.exists():

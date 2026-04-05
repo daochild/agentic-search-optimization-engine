@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "Python CLI for heuristic SEO analysis, competitor comparison, and keyword core generation"
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+  "fastapi>=0.116.0",
+  "uvicorn>=0.35.0",
+  "httpx>=0.28.0",
+]
 
 [project.scripts]
 seo-agent = "seo_agent_cli.cli:main"

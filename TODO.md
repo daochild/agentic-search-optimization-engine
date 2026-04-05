@@ -37,11 +37,11 @@
 
 ## Next: Phase 4 — production backend
 
-- [ ] Add `FastAPI` server mode
-- [ ] Add async jobs / workers
+- [x] Add `FastAPI` server mode
+- [x] Add async jobs / workers
 - [ ] Add PostgreSQL storage for runs and outputs
 - [ ] Add Redis for queue / caching
-- [ ] Add export to CSV / Markdown / JSON artifact folder
+- [x] Add export to CSV / Markdown / JSON artifact folder
 - [ ] Add auth / multi-tenant separation if productized
 
 ## Quality / engineering

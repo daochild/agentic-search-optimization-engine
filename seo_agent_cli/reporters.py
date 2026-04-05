@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 import json
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
@@ -19,6 +21,128 @@ def render_search_result(result: SearchResult, output_format: str = "text") -> s
     if output_format == "json":
         return json.dumps(to_builtin(result), ensure_ascii=False, indent=2)
     return render_search_text(result)
+
+
+def render_analysis_markdown(result: AnalysisResult) -> str:
+    lines: list[str] = []
+    lines.append(f"# SEO analysis for `{result.target_url}`")
+    lines.append("")
+    lines.append(f"- Generated at: `{result.generated_at}`")
+    lines.append(f"- Target page type: `{result.target.page_type}`")
+    lines.append("")
+    lines.append("## Niche hypotheses")
+    for hypothesis in result.niche_hypotheses:
+        evidence = ", ".join(hypothesis.evidence) if hypothesis.evidence else "n/a"
+        lines.append(f"- **{hypothesis.name}** (`{hypothesis.confidence:.2f}`) — evidence: {evidence}")
+    if result.niche_summary:
+        lines.append(f"- Summary: {result.niche_summary.summary}")
+        lines.append(f"- Confidence band: `{result.niche_summary.confidence_band}`")
+    lines.append("")
+    lines.append("## SEO core")
+    if result.seo_core:
+        lines.append("| Term | Cluster | Intent | Priority | Source | Competitors | Target score | Competitor score |")
+        lines.append("| --- | --- | --- | --- | --- | ---: | ---: | ---: |")
+        for item in result.seo_core:
+            lines.append(
+                f"| {item.term} | {item.cluster} | {item.intent} | {item.priority} | {item.source} | "
+                f"{item.competitor_count} | {item.target_score:.1f} | {item.competitor_score:.1f} |"
+            )
+    else:
+        lines.append("- No keyword opportunities were generated.")
+    if result.content_brief:
+        lines.append("")
+        lines.append("## Content brief")
+        lines.append(f"- Title: **{result.content_brief.title}**")
+        lines.append(f"- Audience: {result.content_brief.audience}")
+        lines.append(f"- Search intent: {result.content_brief.search_intent}")
+        for section in result.content_brief.sections:
+            lines.append(f"- Section: {section}")
+    if result.warnings:
+        lines.append("")
+        lines.append("## Warnings")
+        lines.extend(f"- {warning}" for warning in result.warnings)
+    return "\n".join(lines)
+
+
+def render_search_markdown(result: SearchResult) -> str:
+    lines: list[str] = []
+    lines.append(f"# Search results for `{result.query}`")
+    lines.append("")
+    lines.append(f"- Provider: `{result.provider}`")
+    lines.append(f"- Generated at: `{result.generated_at}`")
+    lines.append("")
+    lines.append("| Position | Title | URL | Page type |")
+    lines.append("| ---: | --- | --- | --- |")
+    for entry in result.results:
+        lines.append(f"| {entry.position} | {entry.title} | {entry.url} | {entry.page_type} |")
+    if result.warnings:
+        lines.append("")
+        lines.append("## Warnings")
+        lines.extend(f"- {warning}" for warning in result.warnings)
+    return "\n".join(lines)
+
+
+def render_analysis_csv(result: AnalysisResult) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "term",
+            "cluster",
+            "intent",
+            "priority",
+            "source",
+            "competitor_count",
+            "target_score",
+            "competitor_score",
+            "supporting_terms",
+            "rationale",
+            "llm_score",
+            "llm_label",
+            "llm_explanation",
+        ]
+    )
+    score_map = {item.term: item for item in result.opportunity_scores}
+    for item in result.seo_core:
+        score = score_map.get(item.term)
+        writer.writerow(
+            [
+                item.term,
+                item.cluster,
+                item.intent,
+                item.priority,
+                item.source,
+                item.competitor_count,
+                item.target_score,
+                item.competitor_score,
+                "; ".join(item.supporting_terms),
+                item.rationale,
+                score.score if score else "",
+                score.label if score else "",
+                score.explanation if score else "",
+            ]
+        )
+    return buffer.getvalue()
+
+
+def render_search_csv(result: SearchResult) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["position", "title", "url", "display_url", "snippet", "page_type", "is_primary"])
+    primary_urls = {item.url for item in result.primary_results}
+    for entry in result.results:
+        writer.writerow(
+            [
+                entry.position,
+                entry.title,
+                entry.url,
+                entry.display_url,
+                entry.snippet,
+                entry.page_type,
+                entry.url in primary_urls,
+            ]
+        )
+    return buffer.getvalue()
 
 
 
