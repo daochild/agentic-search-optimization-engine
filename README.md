@@ -80,21 +80,66 @@ agentic-search-optimization-engine/
 ## Требования
 
 - Python `>= 3.14`
+- `uv` для создания virtualenv и установки зависимостей
 - зависимости backend MVP: `fastapi`, `uvicorn`, `httpx`
+
+## Установка
+
+Из корня проекта:
+
+```bash
+cd <project-root>
+uv venv .venv
+source .venv/bin/activate
+uv pip install --python .venv/bin/python -e .
+```
+
+Если virtualenv уже активирован, можно использовать и более короткий вариант:
+
+```bash
+uv pip install -e .
+```
+
+## Запуск тестов
+
+После установки зависимостей запусти полный test suite:
+
+```bash
+cd <project-root>
+source .venv/bin/activate
+python3 -m unittest discover -s tests -v
+```
+
+Полезные точечные запуски:
+
+```bash
+python3 -m unittest tests.test_cli -v
+python3 -m unittest tests.test_search -v
+python3 -m unittest tests.test_llm -v
+python3 -m unittest tests.test_server -v
+```
+
+Примечания:
+
+- в этом Linux checkout безопаснее использовать `python3`, так как alias `python` может отсутствовать;
+- `tests/test_server.py` требует установленного `fastapi`, поэтому сначала выполни установку зависимостей;
+- тесты в проекте рассчитаны на офлайн-режим и fixture-driven сценарии из `tests/fixtures/`.
 
 ## Быстрый старт
 
 Из корня проекта:
 
 ```bash
-cd /c/dev/agentic-search-optimization-engine
-python -m pip install -e .
-python -m unittest discover -s tests -v
-python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --max-core 10 --format text
-python main.py search --query "купить машину украина" --top 5 --format text
-python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider local --brief-audience "SEO manager" --max-core 8 --format text
-python main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider ollama --llm-model deepseek-v3.2:cloud --llm-timeout 250 --brief-audience "SEO manager" --max-core 8 --format json
-python main.py serve --host 127.0.0.1 --port 8000 --artifacts-dir data
+cd <project-root>
+uv venv .venv
+source .venv/bin/activate
+uv pip install --python .venv/bin/python -e .
+python3 -m unittest discover -s tests -v
+python3 main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --max-core 10 --format text
+python3 main.py search --query "купить машину украина" --top 5 --format text
+python3 main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider local --brief-audience "SEO manager" --max-core 8 --format text
+python3 main.py analyze --site tests/fixtures/target_site.html --competitor tests/fixtures/competitor_agency.html --competitor tests/fixtures/competitor_content.html --llm-provider ollama --llm-model deepseek-v3.2:cloud --llm-timeout 250 --brief-audience "SEO manager" --max-core 8 --format json
+python3 main.py serve --host 127.0.0.1 --port 8000 --artifacts-dir data
 ```
 
 ## Примеры использования
