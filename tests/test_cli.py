@@ -144,53 +144,54 @@ class CliTests(unittest.TestCase):
         if output_path.exists():
             output_path.unlink()
 
-        serp_fixture.write_text(
-            f"""<!doctype html>
+        try:
+            serp_fixture.write_text(
+                f"""<!doctype html>
 <html><body>
   <div class=\"result\"><a class=\"result__a\" href=\"{(FIXTURES / 'competitor_agency.html').resolve().as_uri()}\">Agency SERP result</a><div class=\"result__snippet\">Keyword gap analysis and SEO services.</div></div>
   <div class=\"result\"><a class=\"result__a\" href=\"{(FIXTURES / 'competitor_content.html').resolve().as_uri()}\">Content SERP result</a><div class=\"result__snippet\">Topic clusters and content briefs.</div></div>
 </body></html>""",
-            encoding="utf-8",
-        )
-
-        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            exit_code = main(
-                [
-                    "analyze",
-                    "--site",
-                    str(FIXTURES / "target_site.html"),
-                    "--query",
-                    "купить машину украина",
-                    "--provider",
-                    "file",
-                    "--serp-source",
-                    str(serp_fixture),
-                    "--geo",
-                    "ua",
-                    "--language",
-                    "uk",
-                    "--device",
-                    "mobile",
-                    "--search-engine",
-                    "google",
-                    "--llm-provider",
-                    "none",
-                    "--format",
-                    "json",
-                    "--output",
-                    str(output_path),
-                ]
+                encoding="utf-8",
             )
 
-        self.assertEqual(exit_code, 0)
-        payload = json.loads(output_path.read_text(encoding="utf-8"))
-        self.assertEqual(payload["query"], "купить машину украина")
-        self.assertEqual(payload["search_result"]["context"]["geo"], "ua")
-        self.assertEqual(len(payload["competitors"]), 2)
-        self.assertEqual(payload["niche_summary"]["summary"], "LLM enrichment disabled.")
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                exit_code = main(
+                    [
+                        "analyze",
+                        "--site",
+                        str(FIXTURES / "target_site.html"),
+                        "--query",
+                        "купить машину украина",
+                        "--provider",
+                        "file",
+                        "--serp-source",
+                        str(serp_fixture),
+                        "--geo",
+                        "ua",
+                        "--language",
+                        "uk",
+                        "--device",
+                        "mobile",
+                        "--search-engine",
+                        "google",
+                        "--llm-provider",
+                        "none",
+                        "--format",
+                        "json",
+                        "--output",
+                        str(output_path),
+                    ]
+                )
 
-        output_path.unlink()
-        serp_fixture.unlink()
+            self.assertEqual(exit_code, 0)
+            payload = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(payload["query"], "купить машину украина")
+            self.assertEqual(payload["search_result"]["context"]["geo"], "ua")
+            self.assertEqual(len(payload["competitors"]), 2)
+            self.assertEqual(payload["niche_summary"]["summary"], "LLM enrichment disabled.")
+        finally:
+            output_path.unlink(missing_ok=True)
+            serp_fixture.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

@@ -77,40 +77,41 @@ class AnalyzerTests(unittest.TestCase):
         serp_fixture = FIXTURES / "local_query_results.html"
         competitor_one = (FIXTURES / "competitor_agency.html").resolve().as_uri()
         competitor_two = (FIXTURES / "competitor_content.html").resolve().as_uri()
-        serp_fixture.write_text(
-            f"""<!doctype html>
+        try:
+            serp_fixture.write_text(
+                f"""<!doctype html>
 <html><body>
   <div class=\"result\"><a class=\"result__a\" href=\"{competitor_one}\">SEO agency results</a><div class=\"result__snippet\">SEO service and keyword gap analysis.</div></div>
   <div class=\"result\"><a class=\"result__a\" href=\"{competitor_two}\">Content cluster results</a><div class=\"result__snippet\">Content briefs and topic clusters.</div></div>
 </body></html>""",
-            encoding="utf-8",
-        )
+                encoding="utf-8",
+            )
 
-        service = SeoAnalysisService()
-        result = service.analyze(
-            target_source=str(FIXTURES / "target_site.html"),
-            query="купить машину украина",
-            serp_provider_name="file",
-            serp_source=str(serp_fixture),
-            geo="ua",
-            language="uk",
-            device="mobile",
-            search_engine="google",
-            crawl_site=True,
-            page_limit=3,
-            max_competitors=5,
-            max_core_terms=12,
-        )
+            service = SeoAnalysisService()
+            result = service.analyze(
+                target_source=str(FIXTURES / "target_site.html"),
+                query="купить машину украина",
+                serp_provider_name="file",
+                serp_source=str(serp_fixture),
+                geo="ua",
+                language="uk",
+                device="mobile",
+                search_engine="google",
+                crawl_site=True,
+                page_limit=3,
+                max_competitors=5,
+                max_core_terms=12,
+            )
 
-        self.assertEqual(result.query, "купить машину украина")
-        self.assertIsNotNone(result.search_result)
-        self.assertEqual(result.search_result.context.geo, "ua")
-        self.assertEqual(len(result.search_result.results), 2)
-        self.assertEqual(len(result.competitors), 2)
-        self.assertGreaterEqual(len(result.crawled_pages), 1)
-        self.assertTrue(all(page.page_type for page in result.crawled_pages))
-
-        serp_fixture.unlink()
+            self.assertEqual(result.query, "купить машину украина")
+            self.assertIsNotNone(result.search_result)
+            self.assertEqual(result.search_result.context.geo, "ua")
+            self.assertEqual(len(result.search_result.results), 2)
+            self.assertEqual(len(result.competitors), 2)
+            self.assertGreaterEqual(len(result.crawled_pages), 1)
+            self.assertTrue(all(page.page_type for page in result.crawled_pages))
+        finally:
+            serp_fixture.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
