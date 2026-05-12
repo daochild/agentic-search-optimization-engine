@@ -89,6 +89,24 @@ class LlmTests(unittest.TestCase):
         self.assertTrue(bundles)
         self.assertTrue(all(bundle.terms for bundle in bundles))
 
+    def test_cluster_bundle_builder_adds_sitewide_coverage(self) -> None:
+        service = SeoAnalysisService()
+        result = service.analyze(
+            target_source=str(FIXTURES / "target_site.html"),
+            competitor_sources=[str(FIXTURES / "competitor_agency.html")],
+            llm_provider_name="none",
+            crawl_site=True,
+            page_limit=3,
+            max_core_terms=10,
+        )
+
+        bundles = build_cluster_bundles(result.seo_core, [result.target, *result.crawled_pages])
+
+        self.assertTrue(bundles)
+        self.assertTrue(any(bundle.page_count >= 2 for bundle in bundles))
+        self.assertTrue(any(bundle.page_types for bundle in bundles))
+        self.assertTrue(any(bundle.supporting_pages for bundle in bundles))
+
     @patch("seo_agent_cli.llm.urlopen")
     def test_ollama_provider_generates_structured_outputs(self, mock_urlopen) -> None:
         responses = [

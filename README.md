@@ -19,6 +19,7 @@ Python CLI + API приложение для базового SEO-анализа
 - сохранение до 10 SERP результатов и выбор primary top-5 shortlist
 - page type classification для target / SERP / competitors
 - bounded crawl mode для target site с `--page-limit`
+- site-wide cluster coverage across target seed page and bounded internal crawl sample
 - LLM provider abstraction
 - local heuristic enrichment provider по умолчанию
 - Ollama provider for external local or cloud LLM inference
@@ -38,7 +39,7 @@ Python CLI + API приложение для базового SEO-анализа
 ## Что пока не реализовано
 
 - реальный SERP crawling из Google / Perplexity API
-- кластеризация на уровне всего сайта
+- exhaustive full-site crawl и кластеризация без `--page-limit` bounded sample
 - PostgreSQL / Redis production persistence
 - dashboard и scheduled re-runs
 
@@ -256,6 +257,7 @@ python main.py analyze \
 ```
 
 Этот режим берёт seed page и анализирует ограниченное число внутренних ссылок.
+Дополнительно `cluster_bundles` получают site-wide coverage по seed page и найденным internal pages: `page_count`, `page_types`, `supporting_pages`.
 
 ### 8. Phase 3 enrichment с локальным LLM provider
 
@@ -418,7 +420,14 @@ CLI возвращает:
 - `opportunity_scores` — score/label/explanation по возможностям
 - `gap_explanations` — объяснения content gaps по конкурентам
 - `page_recommendations` — рекомендации по типу страницы и кластеру
-- `cluster_bundles` — сгруппированные кластеры термов
+- `cluster_bundles` — сгруппированные кластеры термов с site-wide coverage по target site sample:
+  - `cluster`
+  - `terms`
+  - `primary_intent`
+  - `recommended_page_type`
+  - `page_count`
+  - `page_types`
+  - `supporting_pages`
 - `content_brief` — draft брифа для контента
 - `seo_core` — итоговое SEO-ядро с полями:
   - `term`

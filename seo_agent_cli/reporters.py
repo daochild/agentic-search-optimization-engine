@@ -55,6 +55,17 @@ def render_analysis_markdown(result: AnalysisResult) -> str:
             )
     else:
         lines.append("- No keyword opportunities were generated.")
+    if result.cluster_bundles:
+        lines.append("")
+        lines.append("## Cluster bundles")
+        lines.append("| Cluster | Terms | Intent | Recommended page | Site pages | Observed page types |")
+        lines.append("| --- | --- | --- | --- | ---: | --- |")
+        for bundle in result.cluster_bundles:
+            page_types = ", ".join(bundle.page_types) if bundle.page_types else "n/a"
+            lines.append(
+                f"| {bundle.cluster} | {', '.join(bundle.terms[:4]) or 'n/a'} | {bundle.primary_intent} | "
+                f"{bundle.recommended_page_type} | {bundle.page_count} | {page_types} |"
+            )
     if result.content_brief:
         lines.append("")
         lines.append("## Content brief")
@@ -279,6 +290,18 @@ def render_text(result: AnalysisResult) -> str:
         )
     if not result.seo_core:
         lines.append("- No keyword opportunities were generated. Provide competitor inputs to surface more gaps.")
+
+    if result.cluster_bundles:
+        lines.append("")
+        lines.append("Cluster bundles:")
+        for bundle in result.cluster_bundles:
+            page_types = ", ".join(bundle.page_types) if bundle.page_types else "n/a"
+            lines.append(
+                f"- cluster={bundle.cluster} | intent={bundle.primary_intent} | page_type={bundle.recommended_page_type} | "
+                f"site_pages={bundle.page_count} | observed_types={page_types} | terms={', '.join(bundle.terms[:4])}"
+            )
+            if bundle.supporting_pages:
+                lines.append(f"  supporting_pages: {', '.join(bundle.supporting_pages)}")
 
     if result.gap_explanations:
         lines.append("")

@@ -16,6 +16,7 @@
 - `crawler.normalize_source()` accepts local paths, `file://`, bare domains, and URLs; bare domains are promoted to `https://example.com`.
 - Content issues usually become **warnings**, not failures. Example: missing title/headings in `SeoAnalysisService.analyze_page()` appends warning strings instead of aborting.
 - Query-driven analysis merges explicit competitors, `--serp-file`, and SERP shortlist results, then dedupes and caps inputs. `search.py` preserves up to 10 results; `serp.select_primary_results()` picks a top shortlist with page-type diversity.
+- `cluster_bundles` are site-aware: `analyzer.py` now builds them from the target page plus any bounded crawl sample, so fields like `page_count`, `page_types`, and `supporting_pages` should stay backward-compatible.
 - Keyword opportunities are heuristic and label-driven. In `heuristics.py`, preserve existing labels such as `high|medium|maintain|low`, sources like `competitor_gap`, and page types like `listing`, `service`, `guide`, `landing`.
 - LLM behavior is deliberately structured: `llm.py` uses prompt versioning (`phase3-v3/*`), JSON-only contracts, Ollama retries for malformed/truncated JSON, and fallback to local enrichment when Ollama fails.
 - Report filenames and job artifacts are part of the public workflow. Keep slug/date naming compatible with `reporters.py` and `jobs.py` (for example `target-site_analysis_YYYYMMDD.json`).

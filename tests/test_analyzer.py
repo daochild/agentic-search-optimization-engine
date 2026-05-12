@@ -110,6 +110,9 @@ class AnalyzerTests(unittest.TestCase):
             self.assertEqual(len(result.competitors), 2)
             self.assertGreaterEqual(len(result.crawled_pages), 1)
             self.assertTrue(all(page.page_type for page in result.crawled_pages))
+            self.assertTrue(result.cluster_bundles)
+            self.assertTrue(any(bundle.page_count >= 2 for bundle in result.cluster_bundles))
+            self.assertTrue(any(bundle.supporting_pages for bundle in result.cluster_bundles))
         finally:
             serp_fixture.unlink(missing_ok=True)
 

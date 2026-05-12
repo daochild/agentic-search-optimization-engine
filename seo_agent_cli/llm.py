@@ -5,9 +5,11 @@ from collections import defaultdict
 from dataclasses import dataclass
 import json
 import os
+from typing import Iterable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from .heuristics import infer_cluster
 from .models import (
     ClusterBundle,
     CompetitorAnalysis,
@@ -783,25 +785,72 @@ def as_list(value: object) -> list[object]:
     return value if isinstance(value, list) else []
 
 
-def build_cluster_bundles(opportunities: list[KeywordOpportunity], limit: int = 5) -> list[ClusterBundle]:
+def build_cluster_bundles(
+    opportunities: list[KeywordOpportunity],
+    pages: list[PageSeoData] | None = None,
+    limit: int = 5,
+    page_limit: int = 3,
+) -> list[ClusterBundle]:
     grouped: dict[str, list[KeywordOpportunity]] = defaultdict(list)
     for item in opportunities:
         grouped[item.cluster].append(item)
+
+    coverage = build_cluster_coverage(grouped.keys(), pages or [], page_limit=page_limit)
 
     bundles: list[ClusterBundle] = []
     for cluster, items in grouped.items():
         items.sort(key=lambda item: ({"high": 0, "medium": 1, "maintain": 2, "low": 3}.get(item.priority, 4), -item.competitor_count, item.term))
         primary_intent = dominant_value([item.intent for item in items])
+        cluster_coverage = coverage.get(cluster, {})
         bundle = ClusterBundle(
             cluster=cluster,
             terms=[item.term for item in items[:8]],
             primary_intent=primary_intent,
             recommended_page_type=infer_page_type_from_intent(primary_intent),
+            page_count=cluster_coverage.get("page_count", 0),
+            page_types=cluster_coverage.get("page_types", []),
+            supporting_pages=cluster_coverage.get("supporting_pages", []),
         )
         bundles.append(bundle)
 
     bundles.sort(key=lambda bundle: (bundle.recommended_page_type != "landing", bundle.cluster))
     return bundles[:limit]
+
+
+def build_cluster_coverage(
+    clusters: Iterable[str],
+    pages: list[PageSeoData],
+    *,
+    page_limit: int,
+) -> dict[str, dict[str, object]]:
+    cluster_names = set(clusters)
+    coverage: dict[str, dict[str, object]] = {
+        cluster: {"page_count": 0, "page_types": [], "supporting_pages": []}
+        for cluster in cluster_names
+    }
+    if not cluster_names or not pages:
+        return coverage
+
+    for page in pages:
+        matched_clusters = {cluster for term in page.keyword_scores if (cluster := infer_cluster(term)) in cluster_names}
+        for cluster in matched_clusters:
+            supporting_pages = coverage[cluster]["supporting_pages"]
+            if page.resolved_url not in supporting_pages:
+                supporting_pages.append(page.resolved_url)
+
+    for cluster in cluster_names:
+        supporting_pages = coverage[cluster]["supporting_pages"]
+        page_type_counts: dict[str, int] = defaultdict(int)
+        for page in pages:
+            if page.resolved_url in supporting_pages:
+                page_type_counts[page.page_type] += 1
+        coverage[cluster]["page_count"] = len(supporting_pages)
+        coverage[cluster]["page_types"] = [
+            page_type for page_type, _ in sorted(page_type_counts.items(), key=lambda item: (-item[1], item[0]))
+        ]
+        coverage[cluster]["supporting_pages"] = supporting_pages[:page_limit]
+
+    return coverage
 
 
 def dominant_value(values: list[str]) -> str:

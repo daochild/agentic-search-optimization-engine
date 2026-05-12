@@ -101,7 +101,7 @@ class SeoAnalysisService:
             warnings.append("No competitor sources were provided. SERP auto-discovery is not enabled in the offline MVP.")
         niche_hypotheses = infer_niche_hypotheses(target_page.keyword_scores)
         seo_core = build_keyword_opportunities(target_page, [item.page for item in competitor_analyses], max_terms=max_core_terms)
-        cluster_bundles = build_cluster_bundles(seo_core)
+        cluster_bundles = build_cluster_bundles(seo_core, [target_page, *crawled_pages])
         effective_llm_timeout = llm_timeout or (DEFAULT_OLLAMA_TIMEOUT if llm_provider_name == "ollama" else timeout)
         try:
             llm_provider = create_llm_provider(

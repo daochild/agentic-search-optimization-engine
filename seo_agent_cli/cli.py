@@ -46,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument("--language", help="Optional language hint, for example: uk, ru, en.")
     analyze_parser.add_argument("--device", choices=("desktop", "mobile"), help="Optional device hint for SERP context.")
     analyze_parser.add_argument("--search-engine", help="Optional search engine hint, e.g. google, duckduckgo.")
-    analyze_parser.add_argument("--crawl-site", action="store_true", help="Analyze a bounded sample of internal links from the target page.")
+    analyze_parser.add_argument("--crawl-site", action="store_true", help="Analyze a bounded sample of internal links from the target page and enrich site-wide cluster coverage.")
     analyze_parser.add_argument("--page-limit", type=int, default=1, help="Maximum number of target pages to inspect including the seed page.")
     analyze_parser.add_argument(
         "--llm-provider",

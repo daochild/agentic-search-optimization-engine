@@ -93,6 +93,9 @@ class ClusterBundle:
     terms: list[str] = field(default_factory=list)
     primary_intent: str = "mixed"
     recommended_page_type: str = "landing"
+    page_count: int = 0
+    page_types: list[str] = field(default_factory=list)
+    supporting_pages: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
