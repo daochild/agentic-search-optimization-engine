@@ -268,7 +268,7 @@ def resolve_link_source(base_url: str, link: str) -> str | None:
         return None
     base = urlparse(base_url)
     if base.scheme == "file":
-        base_path = Path(base.path.lstrip("/"))
+        base_path = Path(base.path)
         if link.startswith("/"):
             return (base_path.parent / link.lstrip("/")).resolve().as_uri()
         return (base_path.parent / link).resolve().as_uri()
