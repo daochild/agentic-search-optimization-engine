@@ -2,4 +2,9 @@
 .idea
 __pycache__/
 *.pyc
+*.egg-info/
 /data
+tests/fixtures/local_query_results.html
+tests/fixtures/cli_local_query_results.html
+tests/fixtures/report*.json
+tests/fixtures/search_report.json

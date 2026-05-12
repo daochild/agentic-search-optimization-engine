@@ -1,0 +1,23 @@
+# Local environments and editor metadata
+.venv/
+.idea/
+
+# Python cache / packaging artifacts
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Generated runtime artifacts
+/data/
+
+# Transient test outputs and locally generated fixtures
+/tests/fixtures/local_query_results.html
+/tests/fixtures/cli_local_query_results.html
+/tests/fixtures/report*.json
+/tests/fixtures/search_report.json
+
+# VCS metadata
+.git/
+
