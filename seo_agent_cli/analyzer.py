@@ -91,14 +91,17 @@ class SeoAnalysisService:
                     source=source,
                     page=competitor_page,
                     overlap_terms=overlap_terms,
-                    gap_terms=gap_terms,
-                    insights=build_competitor_insights(overlap_terms, gap_terms),
+                gap_terms=gap_terms,
+                insights=build_competitor_insights(overlap_terms, gap_terms, competitor_page),
+                ai_compliance=check_ai_compliance(competitor_page),
                 )
             )
 
         insights = build_page_insights(target_page) + build_crawl_insights(crawled_pages)
+        target_page.warnings.extend([i for i in insights if "AI" in i])
         if not competitor_candidates:
             warnings.append("No competitor sources were provided. SERP auto-discovery is not enabled in the offline MVP.")
+
         niche_hypotheses = infer_niche_hypotheses(target_page.keyword_scores)
         seo_core = build_keyword_opportunities(target_page, [item.page for item in competitor_analyses], max_terms=max_core_terms)
         cluster_bundles = build_cluster_bundles(seo_core, [target_page, *crawled_pages])
@@ -273,5 +276,18 @@ def resolve_link_source(base_url: str, link: str) -> str | None:
             return (base_path.parent / link.lstrip("/")).resolve().as_uri()
         return (base_path.parent / link).resolve().as_uri()
     return urljoin(base_url, link)
+
+
+def check_ai_compliance(page: PageSeoData) -> list[str]:
+    recommendations: list[str] = []
+    if page.has_ai_images is True:
+        recommendations.append("AI images detected; ensure IPTC DigitalSourceType=TrainedAlgorithmicMedia")
+    if page.has_ai_generated_text is True:
+        recommendations.append("AI text generated; consider adding content creation disclosure for users")
+    if page.ai_content_disclosure:
+        recommendations.append(f"AI disclosure found: {page.ai_content_disclosure}")
+    if not recommendations:
+        recommendations.append("No AI content detected")
+    return recommendations
 
 

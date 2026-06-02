@@ -33,6 +33,9 @@ class PageSeoData:
     sitemap_found: bool | None
     keyword_scores: dict[str, float]
     warnings: list[str] = field(default_factory=list)
+    ai_content_disclosure: str | None = None
+    has_ai_images: bool | None = None
+    has_ai_generated_text: bool | None = None
 
     @property
     def top_keywords(self) -> list[tuple[str, float]]:
@@ -46,6 +49,7 @@ class CompetitorAnalysis:
     overlap_terms: list[str]
     gap_terms: list[str]
     insights: list[str] = field(default_factory=list)
+    ai_compliance: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -108,6 +112,7 @@ class ContentBriefDraft:
     sections: list[str] = field(default_factory=list)
     internal_link_ideas: list[str] = field(default_factory=list)
     call_to_action: str = ""
+    ai_disclosure_recommendation: str = ""
 
 
 @dataclass(slots=True)

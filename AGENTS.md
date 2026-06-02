@@ -5,6 +5,15 @@
 - Core runtime path: CLI/API input -> `seo_agent_cli/cli.py` or `seo_agent_cli/server.py` -> `seo_agent_cli/jobs.py` (API only) -> `seo_agent_cli/analyzer.py` / `seo_agent_cli/search.py` -> `crawler.py` / `serp.py` -> `extractors.py` -> `heuristics.py` -> optional `llm.py` enrichment -> `reporters.py`.
 - Domain contracts live in `seo_agent_cli/models.py` as `@dataclass(slots=True)` types; preserve those shapes because renderers and API responses rely on them.
 
+## AI Content Compliance
+The engine now includes Google Search's generative AI content compliance features:
+- AI image detection via HTML content analysis (`extractors.py:84-99`)
+- AI text generation detection (`extractors.py:101-112`)
+- AI content disclosure tracking (`extractors.py:101-112`)
+- Automated recommendations for IPTC DigitalSourceType metadata and content creation disclosures
+- AI-specific fields in `PageSeoData`, `CompetitorAnalysis`, and `ContentBriefDraft` models
+- See `AI_COMPLIANCE.md` for complete implementation details and Google Search requirements.
+
 ## Entry points and component boundaries
 - `main.py` and `seo_agent_cli/__main__.py` are thin wrappers around `seo_agent_cli.cli:main`, and `cli.py` owns argument parsing plus range validation for `analyze`, `search`, and `serve`.
 - `seo_agent_cli/analyzer.py` is the main orchestration layer for page analysis, competitor merging, query-driven discovery, bounded crawl, and LLM enrichment.
@@ -41,8 +50,11 @@
 
 ## Files worth reading before edits
 - `seo_agent_cli/analyzer.py`, `seo_agent_cli/heuristics.py`, and `seo_agent_cli/llm.py`: orchestration, ranking labels, and enrichment/fallback behavior.
+- `seo_agent_cli/extractors.py`: AI content detection (image, text, disclosure signals).
+- `seo_agent_cli/models.py`: dataclass definitions with AI-specific fields (`has_ai_images`, `has_ai_generated_text`, `ai_content_disclosure`, `ai_compliance`, `ai_disclosure_recommendation`).
 - `seo_agent_cli/jobs.py` + `seo_agent_cli/server.py`: async job lifecycle, artifact export, and API envelope.
 - `tests/test_cli.py`, `tests/test_search.py`, `tests/test_llm.py`, `tests/test_server.py`: the clearest executable spec for expected behavior.
+- `AI_COMPLIANCE.md`: complete guide to AI content detection and Google Search compliance.
 
 ## When making changes
 - Prefer small stdlib-first changes; the project intentionally keeps core analysis logic lightweight.

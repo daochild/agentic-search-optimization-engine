@@ -165,10 +165,18 @@ def build_page_insights(page: PageSeoData) -> list[str]:
         insights.append("Low keyword surface detected; enrich the page with deeper topical coverage and long-tail variants.")
     if page.page_type == "homepage":
         insights.append("The analyzed page looks like a homepage; a landing page tailored to the target query may rank better.")
+
+    if page.ai_content_disclosure:
+        insights.append(f"AI content disclosure found: {page.ai_content_disclosure}")
+    if page.has_ai_images is True:
+        insights.append("AI-generated images detected; ensure IPTC DigitalSourceType metadata is set to TrainedAlgorithmicMedia.")
+    if page.has_ai_generated_text is True:
+        insights.append("AI-generated text detected; consider adding content creation context for users.")
+
     return insights
 
 
-def build_competitor_insights(overlap_terms: list[str], gap_terms: list[str]) -> list[str]:
+def build_competitor_insights(overlap_terms: list[str], gap_terms: list[str], page: PageSeoData | None = None) -> list[str]:
     insights: list[str] = []
     if gap_terms:
         insights.append("Competitors cover terms the target page misses: " + ", ".join(gap_terms[:5]))
@@ -176,6 +184,16 @@ def build_competitor_insights(overlap_terms: list[str], gap_terms: list[str]) ->
         insights.append("Shared market language detected: " + ", ".join(overlap_terms[:5]))
     if not overlap_terms and gap_terms:
         insights.append("The target positioning appears differentiated; validate whether this is intentional or a visibility gap.")
+
+    if page and page.ai_content_disclosure:
+        insights.append(f"AI content disclosure: {page.ai_content_disclosure}")
+
+    if page and page.has_ai_images is True:
+        insights.append("AI image detection: Ensure IPTC DigitalSourceType=TrainedAlgorithmicMedia metadata is present.")
+
+    if page and page.has_ai_generated_text is True:
+        insights.append("AI text detection: Consider adding content creation context per Google's guidelines.")
+
     return insights
 
 

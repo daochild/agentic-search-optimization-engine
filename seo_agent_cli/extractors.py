@@ -30,6 +30,9 @@ class ExtractedSeoSignals:
     links: list[str]
     language: str | None
     keyword_scores: dict[str, float]
+    has_ai_images: bool | None = None
+    ai_content_disclosure: str | None = None
+    has_ai_generated_text: bool | None = None
 
 
 class _SeoHtmlParser(HTMLParser):
@@ -100,6 +103,9 @@ class _SeoHtmlParser(HTMLParser):
             body_text=" ".join(self._body_parts),
             links=self._links,
         )
+        has_ai_images = self._detect_ai_images()
+        ai_disclosure = self._detect_ai_disclosure()
+        has_ai_generated_text = self._detect_ai_generated_text()
         return ExtractedSeoSignals(
             title=title,
             meta_description=self._meta_description,
@@ -108,7 +114,42 @@ class _SeoHtmlParser(HTMLParser):
             links=self._links,
             language=self._language,
             keyword_scores=keyword_scores,
+            has_ai_images=has_ai_images,
+            ai_content_disclosure=ai_disclosure,
+            has_ai_generated_text=has_ai_generated_text,
         )
+
+    def _detect_ai_images(self) -> bool | None:
+        if not self._body_parts:
+            return None
+        body_text = " ".join(self._body_parts).lower()
+        return "ai image" in body_text or "generated image" in body_text or "ai-generated image" in body_text
+
+    def _detect_ai_disclosure(self) -> str | None:
+        if not self._body_parts:
+            return None
+        body_text = " ".join(self._body_parts).lower()
+        if "ai generated" in body_text or "ai-generated" in body_text or "automatically generated" in body_text:
+            return "AI-generated content detected in source"
+        return None
+
+    def _detect_ai_generated_text(self) -> bool | None:
+        if not self._body_parts:
+            return None
+        body_text = " ".join(self._body_parts).lower()
+        return "ai generated text" in body_text or "llm-generated" in body_text
+
+    def _detect_alt_text(self) -> list[str]:
+        collected: list[str] = []
+        for link in self._links:
+            if "img" in link.lower():
+                continue
+            if "src" in link.lower():
+                continue
+            if not link.startswith("#"):
+                continue
+            collected.append(link)
+        return collected
 
 
 

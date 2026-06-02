@@ -243,6 +243,13 @@ class LocalHeuristicLlmProvider(LlmProvider):
         ]
         internal_links = [f"Link to page covering '{term}'" for term in (primary_keywords + supporting_keywords)[:4]]
         cta = "Invite the reader to compare options, request a quote, or start a guided next step."
+        ai_disclosure = ""
+        if target.has_ai_generated_text or target.has_ai_images:
+            ai_disclosure = (
+                "Ensure AI-generated content complies with Google Search guidelines: "
+                "add content creation context, use IPTC DigitalSourceType for AI images, "
+                "and disclose automation method to users."
+            )
         return ContentBriefDraft(
             title=f"Content brief: {title_seed}",
             audience=audience,
@@ -252,6 +259,7 @@ class LocalHeuristicLlmProvider(LlmProvider):
             sections=sections,
             internal_link_ideas=internal_links,
             call_to_action=cta,
+            ai_disclosure_recommendation=ai_disclosure,
         )
 
 
@@ -297,12 +305,20 @@ class NoopLlmProvider(LlmProvider):
         target: PageSeoData,
         query: str | None = None,
     ) -> ContentBriefDraft:
+        ai_disclosure = ""
+        if target.has_ai_generated_text or target.has_ai_images:
+            ai_disclosure = (
+                "Ensure AI-generated content complies with Google Search guidelines: "
+                "add content creation context, use IPTC DigitalSourceType for AI images, "
+                "and disclose automation method to users."
+            )
         del target, query
         return ContentBriefDraft(
             title="Content brief unavailable",
             audience=audience,
             search_intent="n/a",
             call_to_action="LLM enrichment disabled.",
+            ai_disclosure_recommendation=ai_disclosure,
         )
 
 
@@ -517,10 +533,13 @@ class OllamaLlmProvider(LlmProvider):
         query: str | None = None,
     ) -> ContentBriefDraft:
         fallback = self._local.draft_content_brief(bundles, audience=audience, target=target, query=query)
+        ai_image_signal = "AI image detected" if target.has_ai_images else ""
+        ai_text_signal = "AI text generated" if target.has_ai_generated_text else ""
         payload = {
             "audience": audience,
             "query": query,
             "page_type": target.page_type,
+            "ai_signals": ai_image_signal or ai_text_signal,
             "bundles": [
                 {
                     "cluster": item.cluster,
@@ -544,6 +563,7 @@ class OllamaLlmProvider(LlmProvider):
                     "sections",
                     "internal_link_ideas",
                     "call_to_action",
+                    "ai_disclosure_recommendation",
                 ],
                 "properties": {
                     "title": "string",
@@ -554,11 +574,13 @@ class OllamaLlmProvider(LlmProvider):
                     "sections": ["string"],
                     "internal_link_ideas": ["string"],
                     "call_to_action": "string",
+                    "ai_disclosure_recommendation": "string",
                 },
                 "rules": [
                     "Make the title specific to the query or primary cluster.",
                     "Return 3 to 6 sections ordered as a practical outline.",
                     "Keep internal_link_ideas concrete and page-oriented.",
+                    "Include AI disclosure recommendation when AI signals are present.",
                 ],
             },
         )
@@ -571,6 +593,7 @@ class OllamaLlmProvider(LlmProvider):
             sections=as_str_list(response.get("sections"), fallback.sections),
             internal_link_ideas=as_str_list(response.get("internal_link_ideas"), fallback.internal_link_ideas),
             call_to_action=as_text(response.get("call_to_action"), fallback.call_to_action),
+            ai_disclosure_recommendation=as_text(response.get("ai_disclosure_recommendation"), fallback.ai_disclosure_recommendation),
         )
 
     def _generate_json(self, *, prompt_key: str, payload: dict, response_contract: dict | None = None) -> dict:
