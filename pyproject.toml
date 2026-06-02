@@ -3,19 +3,22 @@ name = "agentic-search-optimization-engine"
 version = "0.1.0"
 description = "Python CLI for heuristic SEO analysis, competitor comparison, and keyword core generation"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 dependencies = [
   "fastapi>=0.116.0",
   "uvicorn>=0.35.0",
   "httpx>=0.28.0",
 ]
 
+[tool.setuptools.packages.find]
+include = ["seo_agent_cli*"]
+
 [project.scripts]
 seo-agent = "seo_agent_cli.cli:main"
 
 [tool.ruff]
 line-length = 120
-target-version = "py314"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = [
